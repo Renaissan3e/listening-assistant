@@ -188,7 +188,7 @@ export function PracticePage({ id, onNavigate }: Props) {
 
       <div className="practice-actions">
         <button className="btn primary wide" onClick={() => onNavigate(`#/p/${id}/answers`)}>
-          对答案（学生批改）
+          核对答案
         </button>
         <button className="btn" onClick={() => play(0)} disabled={blocked} title={blocked ? blockedWhy : undefined}>
           从头播放
