@@ -1,5 +1,5 @@
 /**
- * 听力讲评 service worker：教室断网后还能打开页面、切到打开过的练习。
+ * 听力助手 service worker：教室断网后还能打开页面、切到打开过的练习。
  *
  * 管：app shell（index.html + assets）、content/*.json、source/*.jpg。
  * 不管：audio/*.mp3 —— 整条音频由 src/lib/audioCache.ts 存进 IndexedDB，
