@@ -213,8 +213,8 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if not origin:
             return
-        if origin in ("https://listening-assistant.netlify.app", "http://127.0.0.1:8780",
-                      "http://localhost:8780") or origin.endswith(".netlify.app"):
+        if origin in ("https://renaissan3e.github.io", "http://127.0.0.1:8780",
+                      "http://localhost:8780") or origin.endswith(".github.io"):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "content-type")

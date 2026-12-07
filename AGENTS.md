@@ -8,7 +8,6 @@
 - 公开仓库才能用免费 Pages；也就是说**教材音频对外可下载**，这是用户知情的取舍。
 - **`git push origin main` = 立刻上线生产**（Actions 构建约 2 分钟，公开仓库 Actions 免费）。所以**攒批推送**：本地改完、`npm run build` 通过、用本地 `serve.py` 点过一遍，等一批改动齐了再推。
 - 回滚：Revert 那一次提交再 push，或重跑旧的 Actions 运行。
-- Netlify（listening-assistant.netlify.app）因账号额度用尽**已停用**；`netlify.toml` 和 `tools/deploy_netlify.mjs` 留着当备用通道。
 - 例外：备课室「发布」按钮是内容更新，由用户主动点。
 
 ## 网络
@@ -53,5 +52,4 @@
 
 - **`public/sw.js` 的 `DATA` 必须和 `src/lib/api.ts` 的 `CONTENT_CACHE` 同名同版本**（现在都是 `listening-data-v3`）。service worker 接管之前，页面读到的内容 JSON 由 `api.ts` 写进同一个桶；两边不一致，断网时就会读不到或读到旧的。
 - **改过 `public/content/*.json` 之后要把这个版本号提一级**（`sw.js` 的 `DATA_VERSION` + `api.ts` 的 `CONTENT_CACHE` 一起改）。不提版本的话，断网的机器会继续用旧桶里的 JSON；`sw.js` 的 `activate` 会把旧桶删掉。
-- 从 Netlify 页面跨域探测 `127.0.0.1` 受 Chrome「本地网络访问」策略影响，可能要用户允许一次；`素材导入` 页提供了「已经启动了，进入导入」兜底链接。
-- Netlify 免费函数请求体上限 ~6 MB，音频（10 MB）不能走函数；免费构建额度 300 分钟/月。
+- 从线上页面（`*.github.io`）跨域探测 `127.0.0.1` 受 Chrome「本地网络访问」策略影响，可能要用户允许一次；`素材导入` 页提供了「已经启动了，进入导入」兜底链接。`tools/serve.py` 的 CORS 白名单放行 `*.github.io` 与本机 8780。

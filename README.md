@@ -168,8 +168,6 @@ Narrator: Question 1: What is Joe's problem?
 
 `.github/workflows/deploy.yml` 会在每次 push 到 `main` 后自动构建发布，大约 2 分钟（公开仓库的 Actions 额度不收费）。首次已经在仓库 Settings → Pages 里把 Source 设成 **GitHub Actions**，无需再动。
 
-Netlify（`listening-assistant.netlify.app`）因为账号额度用尽已经停用；`netlify.toml` 和 `tools/deploy_netlify.mjs` 保留作备用通道。
-
 ### 网络
 
 `github.com:443` 直连会被 reset，git 必须走系统代理（已写入全局配置）：
@@ -184,6 +182,4 @@ git config --global http.proxy http://127.0.0.1:7897
 
 ### 体积
 
-音频现在 267 MB，Netlify 免费额度是 100 GB 带宽/月，够用。仓库一侧要注意：一学期后 git 历史会接近 1 GB，届时把音频换到对象存储，前端只改 `content/<id>.json` 的 `audio` 字段。
-
-注意仓库体积：现在音频约 7 MB/条，一学期几十条会接近 GitHub 的 1 GB 仓库上限。删旧学期素材不会缩小历史，届时要换对象存储（R2 / 学校服务器），前端只需要改 `content/<id>.json` 里的 `audio` 字段。
+音频现在 267 MB（约 7 MB/条），GitHub 仓库上限是 1 GB，一学期几十条会靠近。删旧学期素材不会缩小 git 历史，届时要换对象存储（R2 / 学校服务器），前端只需要改 `content/<id>.json` 里的 `audio` 字段。
