@@ -1246,3 +1246,111 @@ button {
     grid-template-columns: repeat(4, 1fr);
   }
 }
+
+/* ------------------------------------------------- 讲评：题目 + 原文截图 */
+
+.review-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.question-card {
+  padding: 20px 26px 22px;
+}
+
+.q-kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.q-stem {
+  margin: 8px 0 0;
+  font-size: clamp(19px, 1.55vw, 24px);
+  font-weight: 600;
+  line-height: 1.55;
+  letter-spacing: -0.01em;
+}
+
+.q-options {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px 20px;
+}
+
+.q-options li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.q-opt-label {
+  flex: 0 0 16px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.shot-card {
+  overflow: hidden;
+}
+
+.shot-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 22px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.shot-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.shot-toggle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.shot-head:hover .shot-toggle {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.shot-body {
+  padding: 0 22px 22px;
+  max-height: 62vh;
+  overflow: auto;
+}
+
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.text-body .transcript {
+  height: 52vh;
+  max-width: none;
+}

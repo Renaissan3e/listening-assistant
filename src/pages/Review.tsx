@@ -140,25 +140,60 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
         </div>
         <div className="review-head-actions">
           <CacheBadge audio={audio} />
-          <button className="btn" onClick={() => setShowText((v) => !v)}>
-            {showText ? "隐藏原文" : "显示原文"}
-          </button>
         </div>
       </header>
 
       <div className="review">
-        <section className={`card transcript-card${showText ? "" : " hidden"}`}>
-          {showText ? (
-            <Transcript lines={question.lines} time={time} />
-          ) : (
-            <div className="text-hidden">
-              <p>原文已隐藏，先盲听。</p>
-              <button className="btn" onClick={() => setShowText(true)}>
-                显示原文
-              </button>
-            </div>
+        <div className="review-main">
+          {(question.stem || question.options?.length) && (
+            <section className="card question-card">
+              <div className="q-kicker">第 {question.no} 题</div>
+              {question.stem && <p className="q-stem">{question.stem}</p>}
+              {!!question.options?.length && (
+                <ul className="q-options">
+                  {question.options.map((option, i) => (
+                    <li key={i}>
+                      <span className="q-opt-label">{"abcdefgh"[i] ?? i + 1}</span>
+                      {option}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           )}
-        </section>
+
+          <section className={`card shot-card${showText ? "" : " collapsed"}`}>
+            <button className="shot-head" onClick={() => setShowText((v) => !v)}>
+              <span className="shot-title">听力原文</span>
+              <span className="shot-toggle">{showText ? "收起" : "展开"}</span>
+            </button>
+            {showText && (
+              question.transcript ? (
+                <div className="shot-body">
+                  <svg
+                    className="shot"
+                    viewBox={`0 ${question.transcript.top} ${question.transcript.width} ${
+                      question.transcript.bottom - question.transcript.top
+                    }`}
+                    preserveAspectRatio="xMidYMin meet"
+                    role="img"
+                    aria-label="听力原文截图"
+                  >
+                    <image
+                      href={new URL(question.transcript.image, document.baseURI).href}
+                      width={question.transcript.width}
+                      height={question.transcript.height}
+                    />
+                  </svg>
+                </div>
+              ) : (
+                <div className="shot-body text-body">
+                  <Transcript lines={question.lines} time={time} />
+                </div>
+              )
+            )}
+          </section>
+        </div>
 
         <aside className="review-aside">
           <div className="card aside-card">

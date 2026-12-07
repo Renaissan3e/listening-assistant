@@ -16,12 +16,23 @@ export type Passage = {
   has: boolean;
 };
 
+export type Shot = {
+  image: string;
+  top: number;
+  bottom: number;
+  width: number;
+  height: number;
+};
+
 export type Question = {
   no: number;
   from: number;
   to: number;
   beep: number;
   passage?: Passage;
+  stem?: string;
+  options?: string[];
+  transcript?: Shot;
   lines: Line[];
 };
 

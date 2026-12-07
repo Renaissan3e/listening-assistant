@@ -18,6 +18,8 @@ import wordninja
 LABEL_RE = re.compile(r"^\[?\s*([A-Z][A-Za-z .'\-]{0,22}?)\s*:\s*")
 TITLE_RE = re.compile(r"^(practice|part|unit|chapter|skills?)\s*[a-z0-9]*$", re.I)
 MARK_RE = re.compile(
+    r"(?:\(\s*beep\s*\)|\bbeep\b)\s*\(?\s*(?:[6-9]|\d{2,})-second\s+(?:pause|music)\s*\)?", re.I)
+MARK_ANY = re.compile(
     r"(?:\(\s*beep\s*\)|\bbeep\b)\s*\(?\s*\d+-second\s+(?:pause|music)\s*\)?", re.I)
 QUESTION_RE = re.compile(r"^\s*Question\s*\d+\s*:", re.I)
 
@@ -171,10 +173,12 @@ def segments(blocks):
             continue
         parts = MARK_RE.split(text)
         if len(parts) == 1:
-            out[-1].append({"who": block["who"], "text": text})
+            text = MARK_ANY.sub(" ", text).strip()
+            if text:
+                out[-1].append({"who": block["who"], "text": text})
             continue
         for i, part in enumerate(parts):
-            part = part.strip()
+            part = MARK_ANY.sub(" ", part).strip()
             if i > 0:
                 out.append([])
             if part:
