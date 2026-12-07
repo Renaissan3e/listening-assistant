@@ -108,7 +108,10 @@ export function usePlayer(src: string | null): Player {
         pause();
         return;
       }
-      const atEdge = to != null ? audio.currentTime >= to - 0.15 : false;
+      const atEdge =
+        to != null
+          ? audio.currentTime >= to - 0.15
+          : audio.duration > 0 && audio.currentTime >= audio.duration - 0.3;
       play(atEdge || audio.currentTime < from - 0.15 ? from : audio.currentTime, to);
     },
     [pause, play],
