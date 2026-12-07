@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { loadIndex } from "./lib/api";
-import { prepState } from "./lib/prep";
+import { LOCAL_ORIGIN, LOCAL_PREP, probeLocal } from "./lib/prepLocal";
+import { PrepGate } from "./components/PrepGate";
 import { useToday } from "./lib/today";
 import type { Summary } from "./types";
 import { LibraryPage } from "./pages/Library";
@@ -33,7 +34,7 @@ export default function App() {
   const [route, setRoute] = useState<Route>(parseHash);
   const [items, setItems] = useState<Summary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [hasPrep, setHasPrep] = useState(false);
+  const [gateOpen, setGateOpen] = useState(false);
   const today = useToday();
 
   useEffect(() => {
@@ -49,13 +50,24 @@ export default function App() {
     loadIndex()
       .then(setItems)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-    prepState().then((state) => setHasPrep(Boolean(state)));
   }, []);
 
   const navigate = (hash: string) => {
     if (window.location.hash === hash) return;
     window.location.hash = hash;
   };
+
+  async function openPrep() {
+    if (window.location.origin === LOCAL_ORIGIN || window.location.origin === "http://localhost:8780") {
+      navigate("#/prep");
+      return;
+    }
+    if (await probeLocal()) {
+      window.location.href = LOCAL_PREP;
+      return;
+    }
+    setGateOpen(true);
+  }
 
   const pick = items ?? [];
   const isHome = route.name === "library";
@@ -73,14 +85,12 @@ export default function App() {
             听力讲评
           </button>
           <span className="spacer" />
-          {hasPrep && (
-            <button
-              className={`btn${route.name === "prep" ? " on" : ""}`}
-              onClick={() => navigate("#/prep")}
-            >
-              备课
-            </button>
-          )}
+          <button
+            className={`btn${route.name === "prep" ? " on" : ""}`}
+            onClick={openPrep}
+          >
+            素材导入
+          </button>
           <button
             className={`btn${route.name === "today" ? " on" : ""}`}
             onClick={() => navigate("#/today")}
@@ -115,6 +125,8 @@ export default function App() {
           <ReviewPage id={route.id} q={route.q} onNavigate={navigate} />
         )}
       </main>
+
+      <PrepGate open={gateOpen} onClose={() => setGateOpen(false)} />
     </div>
   );
 }
