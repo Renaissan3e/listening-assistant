@@ -30,6 +30,7 @@
 - **工具链要 Python 3.13**（`C:\Users\Yong Liu\AppData\Local\Programs\Python\Python313\python.exe`；没登记进 `py`，直接用全路径）。默认 `python` 是 3.14，上面没装 numpy / rapidocr，脚本会在 import 时就挂。
 - JSON 里每道题的 `beep` 是**答题留白的起点**（题目念完、提示音响起的位置），`to` 是留白结束。**讲评模式播到 `beep` 就停**，**练习模式整段播到 `to`（带 8 秒留白）**。改切点或重新对齐时别把 `beep` 写成 `to`。
 - `tools/prepare/` 里后加的脚本：
+  - `fix_prelude.py` —— 处理「第一遍整篇不停顿、第二遍才念题目」的音频：把第一题的窗口从「第二遍开始」那句（`Now listen to the poem again…`）算起，删掉前面的前奏行。改完要重跑 `fix_regions.py`（裁切框变了），再把 `public/sw.js` 的 `DATA_VERSION` 提一级。
   - `fix_beeps.py` —— 从音频重算每道题的 `beep`（回到留白起点），并把落在留白里的词级时间戳退出留白（对齐片段截到 beep）。只改 JSON，不动切点和音频。`--dry` 只报告，`--no-align` 只重算 beep。
   - `fix_regions.py` —— 收紧每道题的原文裁切框，让它只框住本题印刷的那几行（旧的框会吃进相邻题）。`--dry` 只报告。
   - `lib_rows.py` —— 公共库：把 OCR 框归成"印刷行"并给出几何位置，整页对整条练习做一次对齐，供 `fix_regions.py` / `stem_checklist.py` 用。
