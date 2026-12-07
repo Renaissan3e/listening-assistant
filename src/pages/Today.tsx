@@ -1,5 +1,6 @@
 import type { Summary } from "../types";
 import { formatTime } from "../lib/api";
+import { Icon } from "../components/Icon";
 
 type Props = {
   items: Summary[];
@@ -62,7 +63,7 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
                 讲评
               </button>
               <button className="btn ghost icon" title="移出清单" onClick={() => onRemove(item.id)}>
-                ×
+                <Icon name="close" size={16} />
               </button>
             </div>
           </div>

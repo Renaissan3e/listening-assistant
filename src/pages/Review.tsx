@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Transcript } from "../components/Transcript";
 import { Progress } from "../components/Progress";
+import { Icon } from "../components/Icon";
 import { audioUrl, formatTime } from "../lib/api";
 import { useCachedAudio } from "../lib/useCachedAudio";
 import { useContent } from "../lib/useContent";
@@ -193,25 +194,27 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
         </div>
 
         <div className="transport-actions">
-          <button className="btn icon" onClick={() => go(question.no - 1)} disabled={question.no <= 1}>
-            ‹
+          <button className="btn icon" onClick={() => go(question.no - 1)} disabled={question.no <= 1} aria-label="上一题">
+            <Icon name="prev" size={20} />
           </button>
           <button
             className="btn primary"
             onClick={() => toggle(range.from, range.to)}
             disabled={!audio.url}
           >
+            <Icon name={playing ? "pause" : "play"} size={16} />
             {playing ? "暂停" : atEnd ? "再播一遍" : "播放"}
           </button>
           <button className="btn" onClick={playQuestion}>
-            ↻ 重播
+            <Icon name="replay" size={16} /> 重播
           </button>
           <button
             className="btn icon"
             onClick={() => go(question.no + 1)}
             disabled={question.no >= total}
+            aria-label="下一题"
           >
-            ›
+            <Icon name="next" size={20} />
           </button>
         </div>
       </div>

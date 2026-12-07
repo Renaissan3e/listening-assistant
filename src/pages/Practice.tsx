@@ -4,6 +4,7 @@ import { useCachedAudio } from "../lib/useCachedAudio";
 import { useContent } from "../lib/useContent";
 import { usePlayer } from "../lib/usePlayer";
 import { Progress } from "../components/Progress";
+import { Icon } from "../components/Icon";
 
 type Props = {
   id: string;
@@ -64,7 +65,9 @@ export function PracticePage({ id, onNavigate }: Props) {
           onClick={() => player.toggle(0)}
           aria-label={player.playing ? "暂停" : "播放"}
         >
-          <span className="glyph">{player.playing ? "❚❚" : "▶"}</span>
+          <span className="glyph">
+            <Icon name={player.playing ? "pause" : "play"} size={34} />
+          </span>
         </button>
 
         <div className="player-body">

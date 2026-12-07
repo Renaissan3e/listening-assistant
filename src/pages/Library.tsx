@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Summary } from "../types";
 import { formatTime } from "../lib/api";
+import { Icon } from "../components/Icon";
 
 type Props = {
   items: Summary[] | null;
@@ -110,7 +111,7 @@ export function LibraryPage({ items, error, today, onNavigate, onAddToToday }: P
                         aria-label={inPlanned ? "已在备课室" : "加入备课室"}
                       >
                         <span className="tip">{inPlanned ? "已在备课室" : "加入备课室"}</span>
-                        {inPlanned ? "✓" : "+"}
+                        <Icon name={inPlanned ? "check" : "plus"} size={16} />
                       </button>
                       <h3>{item.title}</h3>
                       <div className="card-meta">

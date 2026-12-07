@@ -35,7 +35,10 @@ export default function App() {
   const today = useToday();
 
   useEffect(() => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
     window.scrollTo(0, 0);
+    const frame = requestAnimationFrame(() => window.scrollTo(0, 0));
+    return () => cancelAnimationFrame(frame);
   }, [route]);
 
   useEffect(() => {
