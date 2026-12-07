@@ -10,7 +10,7 @@ const abs = (path: string) => new URL(path, document.baseURI).href;
  * 这里的名字必须和 public/sw.js 里的 DATA 一致（现在是 listening-data-v3）。
  * 内容 JSON 改过之后两边一起提版本，否则断网时读到的是旧 JSON。
  */
-const CONTENT_CACHE = "listening-data-v4";
+const CONTENT_CACHE = "listening-data-v5";
 
 const contentCache = new Map<string, Promise<Content>>();
 

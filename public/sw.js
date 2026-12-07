@@ -15,7 +15,7 @@
  */
 
 const VERSION = "v1";
-const DATA_VERSION = "v4";
+const DATA_VERSION = "v5";
 const SHELL = `listening-shell-${VERSION}`;
 const DATA = `listening-data-${DATA_VERSION}`;
 const KEEP = new Set([SHELL, DATA]);

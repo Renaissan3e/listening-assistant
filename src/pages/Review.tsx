@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Transcript } from "../components/Transcript";
-import { NowLine } from "../components/NowLine";
 import { Progress } from "../components/Progress";
 import { Icon } from "../components/Icon";
 import { audioUrl, formatTime, loadIndex } from "../lib/api";
@@ -102,14 +100,6 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     setRange(next);
     play(next.from, next.to);
   }, [play, question]);
-
-  const playLine = useCallback(
-    (from: number, to: number) => {
-      const cap = range ? range.to : to;
-      play(from, Math.min(to, cap));
-    },
-    [play, range],
-  );
 
   const locate = useCallback(() => {
     if (!questionRange) return;
@@ -450,12 +440,6 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
 
             {showText && (
               <>
-                <NowLine
-                  lines={question.lines}
-                  time={time}
-                  onSeek={seek}
-                  onPlayLine={playLine}
-                />
                 {shot ? (
                   <div className="shot-body" ref={bodyRef}>
                     <svg
@@ -476,12 +460,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
                   </div>
                 ) : (
                   <div className="shot-body text-body">
-                    <Transcript
-                      lines={question.lines}
-                      time={time}
-                      onSeek={seek}
-                      onPlayLine={playLine}
-                    />
+                    <p className="hint">这条练习没有原文区域。</p>
                   </div>
                 )}
               </>
@@ -541,7 +520,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
         </div>
 
         <p className="hint transport-hint">
-          播到提示音就停。点题号或按 ← → / 数字键定位，空格开始或暂停。点原文里的词可以跳过去。
+          播到提示音就停。点题号或按 ← → / 数字键定位，空格开始或暂停。
         </p>
       </div>
     </div>
