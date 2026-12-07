@@ -62,7 +62,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   const { content, error } = useContent(id);
   const audio = useCachedAudio(content ? audioUrl(content.audio) : null);
   const player = usePlayer(audio.url);
-  const { time, playing, error: playError, fatal, toggle, play, seek } = player;
+  const { time, playing, error: playError, fatal, toggle, play, pause, seek } = player;
   const [showText, setShowText] = useState(true);
   const [zoom, setZoom] = useState(defaultZoom);
   const [zoomChosen, setZoomChosen] = useState(false);
@@ -111,17 +111,24 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     [play, range],
   );
 
+  const locate = useCallback(() => {
+    if (!questionRange) return;
+    setRange(questionRange);
+    pause();
+    seek(questionRange.from);
+  }, [questionRange, pause, seek]);
+
   const go = useCallback(
     (no: number) => {
       if (!question) return;
       const next = Math.min(total, Math.max(1, no));
       if (next === question.no) {
-        playQuestion();
+        locate();
         return;
       }
       onNavigate(`#/p/${id}/q/${next}`);
     },
-    [id, onNavigate, playQuestion, question, total],
+    [id, locate, onNavigate, question, total],
   );
 
   useEffect(() => {
@@ -181,9 +188,9 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     };
   }, [flush]);
 
-  // Entering 讲评 waits for the teacher; moving to another question plays it.
+  // Locating a question only moves the playhead; the teacher presses play.
   useEffect(() => {
-    if (!audio.url || !questionRange) return;
+    if (!questionRange) return;
     setRange(questionRange);
     if (!entered.current) {
       entered.current = true;
@@ -191,11 +198,15 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
       restoreRef.current = null;
       if (saved != null && saved > questionRange.from + 0.2 && saved < questionRange.to - 0.2) {
         seek(saved);
+      } else {
+        pause();
+        seek(questionRange.from);
       }
       return;
     }
-    play(questionRange.from, questionRange.to);
-  }, [audio.url, questionRange, play, seek]);
+    pause();
+    seek(questionRange.from);
+  }, [audio.url, questionRange, pause, seek]);
 
   // ── keyboard ──────────────────────────────────────────────────────────────
   const digits = useRef<{ buf: string; timer: number | null }>({ buf: "", timer: null });
@@ -530,7 +541,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
         </div>
 
         <p className="hint transport-hint">
-          播到提示音就停。空格暂停 / 继续，← → 换题，数字键跳题。点原文里的词可以跳过去。
+          播到提示音就停。点题号或按 ← → / 数字键定位，空格开始或暂停。点原文里的词可以跳过去。
         </p>
       </div>
     </div>
