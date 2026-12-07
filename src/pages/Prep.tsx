@@ -286,8 +286,12 @@ function PublishPanel() {
 export function PrepPage() {
   const [available, setAvailable] = useState<boolean | null>(null);
   const [tab, setTab] = useState<Tab>("import");
-  const [waking, setWaking] = useState(false);
+  const [waking, setWaking] = useState(() => sessionStorage.getItem("prep.waking") === "1");
   const [wakeFailed, setWakeFailed] = useState(false);
+
+  useEffect(() => {
+    sessionStorage.setItem("prep.waking", waking ? "1" : "0");
+  }, [waking]);
 
   useEffect(() => {
     prepState().then((state) => setAvailable(Boolean(state)));
@@ -295,10 +299,16 @@ export function PrepPage() {
 
   useEffect(() => {
     if (!waking) return;
+    if (available === true) {
+      setWaking(false);
+      return;
+    }
+    if (available !== false) return;
     const startedAt = Date.now();
     const timer = setInterval(async () => {
       if (await probeLocal(1200)) {
         clearInterval(timer);
+        setWaking(false);
         window.location.reload();
         return;
       }
@@ -309,7 +319,7 @@ export function PrepPage() {
       }
     }, 1500);
     return () => clearInterval(timer);
-  }, [waking]);
+  }, [waking, available]);
 
   function wake() {
     setWakeFailed(false);
