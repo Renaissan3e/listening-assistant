@@ -142,24 +142,22 @@ Narrator: Question 1: What is Joe's problem?
 - 题目里的填空（`____`）会被 OCR 吞掉，显示成 `you can.`。
 - 逐词时间戳不受 OCR 错词影响：对齐是按顺序把词铺到音频上，个别词错了只是那个词的框位置偏一点。
 
-## 部署到 GitHub Pages
+## 部署
 
-`.github/workflows/deploy.yml` 已配置：推到 `main` 后自动构建并发布。
+线上地址：**https://renaissan3e.github.io/listening-assistant/**
 
-**GitHub Pages 在免费账号上只支持公开仓库**，而教材音频不宜公开，所以仓库是私有的，Pages 需要 Pro（$4/月）或改用 Netlify / Cloudflare Pages 从私有仓库构建。
+仓库是公开的（GitHub Pages 在免费账号上只支持公开仓库），推送 `main` 后 `.github/workflows/deploy.yml` 自动构建发布。站点加了 `public/robots.txt` 的 `Disallow`，不会被搜索引擎收录，但知道地址的人能直接访问——教材音频的版权风险自负。
 
-首次需要在仓库 Settings → Pages 里把 Source 选为 **GitHub Actions**。
+### 这台机器的网络
 
-### 当前这两个环境问题
+`github.com:443` 直连会被 reset，git 必须走系统代理（已写入全局配置）：
 
-1. 这台机器 `git push` 到 github.com:443 经常连不上（网页和 `api.github.com` 正常），267 MB 的音频提交推不上去。
-2. 没有可用的 Netlify 凭据，MCP 的代理部署返回 500/404。
+```bash
+git config --global http.proxy http://127.0.0.1:7897
+```
 
-替代方案，按省事程度排：
+267 MB 一次推会被断，所以音频是按教材分几次提交推上去的。
 
-- **本地整包**：`npm run build`，把 `dist/` 压成 zip 放网盘，同事解压后用任意静态服务器打开（`npx serve dist`）。零上传、断网可用。
-- **Netlify CLI**：`npx netlify-cli login` 授权一次，再 `npx netlify-cli deploy --prod --dir=dist`。
-- **GitHub Pro + Pages**：升级后私有仓库也能发 Pages，前提是 git push 能通。
-- **音频换托管**：音频放对象存储（R2/OSS），仓库只留 JSON，推送量会降到几 MB。
+注意仓库体积：一学期几十条会接近 1 GB。届时把音频换到对象存储（R2 / OSS），前端只需要改 `content/<id>.json` 里的 `audio` 字段。
 
 注意仓库体积：现在音频约 7 MB/条，一学期几十条会接近 GitHub 的 1 GB 仓库上限。删旧学期素材不会缩小历史，届时要换对象存储（R2 / 学校服务器），前端只需要改 `content/<id>.json` 里的 `audio` 字段。
