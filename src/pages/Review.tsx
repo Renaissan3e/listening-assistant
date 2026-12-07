@@ -44,7 +44,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   }, [play, questionRange]);
 
   const playPassage = useCallback(() => {
-    if (!question) return;
+    if (!question?.passage) return;
     const next = { from: question.passage.from, to: question.passage.to };
     setRange(next);
     play(next.from, next.to);
@@ -116,6 +116,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   const atEnd = position >= length - 0.3;
 
   const onPassage =
+    !!question.passage &&
     question.passage.standalone &&
     Math.abs(range.from - question.passage.from) < 0.01 &&
     Math.abs(range.to - question.passage.to) < 0.01;
@@ -167,7 +168,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
                 </button>
               ))}
             </div>
-            {question.passage.standalone && (
+            {question.passage?.standalone && (
               <button className={`btn wide${onPassage ? " on" : ""}`} onClick={playPassage}>
                 重听播报段
               </button>

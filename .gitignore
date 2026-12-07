@@ -16,6 +16,8 @@ dist-ssr
 .openchamber
 __pycache__
 *.pyc
+tools/prepare/cache
+tools/prepare/report.json
 
 # Editor directories and files
 .vscode/*

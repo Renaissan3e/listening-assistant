@@ -28,7 +28,7 @@ export function Transcript({ lines, time }: { lines: Line[]; time: number }) {
           }}
           className={`line ${line.kind} ${line.shared ? "shared" : ""} ${i === activeLine ? "active" : ""}`}
         >
-          <span className="who">{line.who === "announcer" ? "Announcer" : "Narrator"}</span>
+          <span className="who">{line.who}</span>
           <span className="words">
             {line.words.map((word, j) => {
               const done = word.s != null && word.e != null && time >= word.e;

@@ -3,8 +3,8 @@ export type Who = "announcer" | "narrator";
 export type Word = { w: string; s?: number; e?: number; blank?: boolean };
 
 export type Line = {
-  who: Who;
-  kind: "passage" | "question";
+  who: string;
+  kind: "speech" | "question" | "passage";
   words: Word[];
   shared?: boolean;
 };
@@ -21,7 +21,7 @@ export type Question = {
   from: number;
   to: number;
   beep: number;
-  passage: Passage;
+  passage?: Passage;
   lines: Line[];
 };
 

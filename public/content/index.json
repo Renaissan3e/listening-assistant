@@ -1,12 +1,82 @@
 [
   {
+    "id": "lew-5b-ch1-a",
+    "book": "LEW 5B",
+    "unit": "CH1",
+    "title": "Practice A",
+    "subtitle": "",
+    "questionCount": 6,
+    "duration": 481.52,
+    "audio": "audio/lew-5b-ch1-a.mp3"
+  },
+  {
+    "id": "lew-5b-ch1-b",
+    "book": "LEW 5B",
+    "unit": "CH1",
+    "title": "Practice B",
+    "subtitle": "",
+    "questionCount": 8,
+    "duration": 583.0,
+    "audio": "audio/lew-5b-ch1-b.mp3"
+  },
+  {
+    "id": "lew-5b-ch1-skills-time",
+    "book": "LEW 5B",
+    "unit": "CH1",
+    "title": "Skills Time",
+    "subtitle": "",
+    "questionCount": 6,
+    "duration": 323.63,
+    "audio": "audio/lew-5b-ch1-skills-time.mp3"
+  },
+  {
+    "id": "lew-5b-ch2-a",
+    "book": "LEW 5B",
+    "unit": "CH2",
+    "title": "Practice A",
+    "subtitle": "",
+    "questionCount": 8,
+    "duration": 384.05,
+    "audio": "audio/lew-5b-ch2-a.mp3"
+  },
+  {
     "id": "lew-5b-ch2-b",
     "book": "LEW 5B",
     "unit": "CH2",
     "title": "Practice B",
-    "subtitle": "Jane is listening to an advertisement on the radio.",
+    "subtitle": "",
     "questionCount": 8,
-    "duration": 449.77,
+    "duration": 450.8,
     "audio": "audio/lew-5b-ch2-b.mp3"
+  },
+  {
+    "id": "lew-5b-ch2-skills-time",
+    "book": "LEW 5B",
+    "unit": "CH2",
+    "title": "Skills Time",
+    "subtitle": "",
+    "questionCount": 6,
+    "duration": 232.05,
+    "audio": "audio/lew-5b-ch2-skills-time.mp3"
+  },
+  {
+    "id": "lew-5b-ch3-a",
+    "book": "LEW 5B",
+    "unit": "CH3",
+    "title": "Practice A",
+    "subtitle": "",
+    "questionCount": 7,
+    "duration": 515.0,
+    "audio": "audio/lew-5b-ch3-a.mp3"
+  },
+  {
+    "id": "lew-5b-ch3-skills-time",
+    "book": "LEW 5B",
+    "unit": "CH3",
+    "title": "Skills Time",
+    "subtitle": "",
+    "questionCount": 3,
+    "duration": 246.39,
+    "audio": "audio/lew-5b-ch3-skills-time.mp3"
   }
 ]
