@@ -4,9 +4,11 @@
 
 ## 部署
 
-- 线上：https://listening-assistant.netlify.app（Netlify 从**私有**仓库构建）
-- **`git push origin main` = 立刻上线生产**。所以**攒批推送**：本地改完、`npm run build` 通过、用本地 `serve.py` 点过一遍，等一批改动齐了再推，不要改一处推一次。
-- 回滚：Netlify → Deploys → 选旧版本 → **Publish deploy**。
+- 线上：https://renaissan3e.github.io/listening-assistant/ （GitHub Pages，仓库**公开**）
+- 公开仓库才能用免费 Pages；也就是说**教材音频对外可下载**，这是用户知情的取舍。
+- **`git push origin main` = 立刻上线生产**（Actions 构建约 2 分钟，公开仓库 Actions 免费）。所以**攒批推送**：本地改完、`npm run build` 通过、用本地 `serve.py` 点过一遍，等一批改动齐了再推。
+- 回滚：Revert 那一次提交再 push，或重跑旧的 Actions 运行。
+- Netlify（listening-assistant.netlify.app）因账号额度用尽**已停用**；`netlify.toml` 和 `tools/deploy_netlify.mjs` 留着当备用通道。
 - 例外：备课室「发布」按钮是内容更新，由用户主动点。
 
 ## 网络

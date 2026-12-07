@@ -162,17 +162,13 @@ Narrator: Question 1: What is Joe's problem?
 
 ## 部署
 
-站点托管在 **Netlify**，从私有仓库构建（仓库里有教材音频，不公开）。
+线上：**https://renaissan3e.github.io/listening-assistant/**
 
-`netlify.toml` 已写好：`npm run build` → `dist`。
+仓库是公开的（GitHub Pages 免费版只支持公开仓库），也就是说教材音频对外可下载——这是为了省掉托管费用的取舍。
 
-首次配置（一次性，约 1 分钟）：
+`.github/workflows/deploy.yml` 会在每次 push 到 `main` 后自动构建发布，大约 2 分钟（公开仓库的 Actions 额度不收费）。首次已经在仓库 Settings → Pages 里把 Source 设成 **GitHub Actions**，无需再动。
 
-1. 打开 https://app.netlify.com/start
-2. 选 **Import an existing project** → GitHub → 授权并选中 `listening-assistant`
-3. 构建命令和发布目录会从 `netlify.toml` 读取，直接 **Deploy**
-
-之后每次 `git push` 到 `main`，Netlify 自动重新构建发布。
+Netlify（`listening-assistant.netlify.app`）因为账号额度用尽已经停用；`netlify.toml` 和 `tools/deploy_netlify.mjs` 保留作备用通道。
 
 ### 网络
 
@@ -184,7 +180,7 @@ git config --global http.proxy http://127.0.0.1:7897
 
 ### 发布流程
 
-平时不用碰终端：`python tools/serve.py` → 备课 → 导入/校对 → 发布（自动 commit + push，Netlify 随后重新构建）。
+平时不用碰终端：`python tools/serve.py` → 备课 → 导入/校对 → 发布（自动 commit + push，Actions 随后重新构建）。
 
 ### 体积
 
