@@ -25,6 +25,8 @@
   --ok-soft: #e3f3ec;
   --bad: #b42318;
   --bad-soft: #fbe9e7;
+  --warn: #7a4b00;
+  --warn-soft: #fdf3dc;
 
   --radius-sm: 10px;
   --radius: 14px;
@@ -46,8 +48,10 @@
   color-scheme: light;
 }
 
+/* The 讲评 / 练习 pages force the paper theme: they are projected in a lit
+   classroom, and the printed screenshot always sits on white anyway. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(:has(.force-light)) {
     --bg: #0d0f12;
     --surface: #15181d;
     --surface-2: #1c2027;
@@ -232,7 +236,13 @@ button {
   width: 100%;
   max-width: 1180px;
   margin: 0 auto;
-  padding: 34px 20px 160px;
+  padding: 34px 20px 56px;
+}
+
+/* 讲评 / 练习 use the whole panel: a 1920 board should not waste 40% of its
+   width on margins, and the transcript needs the room to be readable. */
+.wrap.wide {
+  max-width: 1840px;
 }
 
 .page-head {
@@ -312,6 +322,23 @@ button {
   color: var(--bad);
   background: var(--bad-soft);
   border-color: color-mix(in srgb, var(--bad) 25%, var(--line));
+}
+
+.notice.wait {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: color-mix(in srgb, var(--primary) 22%, var(--line));
+}
+
+.notice.warn {
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-color: color-mix(in srgb, var(--warn) 30%, var(--line));
+}
+
+.review-wrap .notice,
+.practice-wrap .notice {
+  margin-top: 0;
 }
 
 /* -------------------------------------------------------- book / units */
@@ -558,7 +585,18 @@ button {
   margin-top: 12px;
 }
 
+.btn.small {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
 .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.play-big:disabled {
   opacity: 0.45;
   cursor: default;
 }
@@ -681,26 +719,49 @@ button {
 
 /* --------------------------------------------------------------- review */
 
+.review-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* Fixed, not min-height: the transcript has to be the thing that scrolls, so
+     the question grid, the controls and the passage all stay on one screen. */
+  height: calc(100dvh - 76px);
+  min-height: 620px;
+  padding: 16px 20px 12px;
+  overflow: hidden;
+}
+
 .review-head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
+  gap: 12px 20px;
   flex-wrap: wrap;
+}
+
+.review-head-main {
+  min-width: 0;
+}
+
+.review-head-q {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
 .review-head-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .review {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 232px;
-  gap: 18px;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
 
 .transcript-card {
@@ -754,9 +815,22 @@ button {
 .word {
   display: inline-block;
   padding: 1px 2px;
+  border: 0;
   border-radius: 4px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
   white-space: nowrap;
   transition: color 120ms linear, background-color 120ms linear;
+}
+
+button.word {
+  cursor: pointer;
+}
+
+button.word:not(.now):hover {
+  background: var(--surface-3);
 }
 
 .word.done {
@@ -773,6 +847,31 @@ button {
   color: transparent;
   border-bottom: 2px solid var(--fg);
   min-width: 2.1em;
+}
+
+.line.active {
+  background: color-mix(in srgb, var(--highlight) 14%, transparent);
+  border-radius: 6px;
+}
+
+.line-play {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-right: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  vertical-align: 2px;
+}
+
+.line-play:hover {
+  border-color: var(--primary);
 }
 
 .text-hidden {
@@ -804,18 +903,19 @@ button {
 }
 
 .qgrid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .qbtn {
-  height: 54px;
+  width: 64px;
+  height: 56px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--fg);
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -834,45 +934,74 @@ button {
 
 /* ------------------------------------------------------------ transport */
 
+/* Not sticky: it is the last child of a flex column, so it can never sit on
+   top of the transcript. */
 .transport {
-  position: sticky;
-  bottom: 16px;
-  margin-top: 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 18px;
+  gap: 8px;
+  padding: 12px 18px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: blur(14px) saturate(1.2);
+  background: var(--surface);
   box-shadow: var(--shadow-md);
+}
+
+.transport-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.transport-progress {
+  flex: 1 1 320px;
+  min-width: 0;
 }
 
 .transport-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
-.transport-actions .primary {
-  min-width: 96px;
+.transport-actions .btn {
+  min-height: 56px;
+  padding: 0 20px;
+  font-size: 16px;
+}
+
+.transport-actions .play-main {
+  min-width: 168px;
+  font-size: 18px;
+  box-shadow: var(--shadow-md);
+}
+
+.transport-hint {
+  margin: 0;
+  font-size: 12.5px;
+  text-align: center;
 }
 
 /* ------------------------------------------------------------- progress */
 
-.progress {
-  position: relative;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--surface-2);
+/* The bar is thin to look at and thick to hit: 10px of paint inside a 34px
+   touch target, and it can be dragged. */
+.progress-hit {
+  padding: 12px 0;
   touch-action: none;
 }
 
-.progress.seekable {
-  height: 10px;
+.progress-hit.seekable {
   cursor: pointer;
+}
+
+.progress {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
 }
 
 .progress .fill {
@@ -882,20 +1011,47 @@ button {
   background: var(--primary);
 }
 
+.progress .knob {
+  position: absolute;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+}
+
 .progress .tick {
   position: absolute;
-  top: -2px;
-  bottom: -2px;
+  top: -3px;
+  bottom: -3px;
   width: 2px;
+  margin-left: -1px;
   border-radius: 2px;
-  background: var(--line-strong);
+  background: var(--fg);
+  opacity: 0.55;
+}
+
+.progress .tick-label {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  margin-bottom: 3px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .time-row {
   display: flex;
   justify-content: space-between;
   margin-top: 7px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -1150,25 +1306,6 @@ button {
 /* ---------------------------------------------------------- responsive */
 
 @media (max-width: 900px) {
-  .review {
-    grid-template-columns: 1fr;
-  }
-
-  .review-aside {
-    position: static;
-    order: -1;
-  }
-
-  .qgrid {
-    grid-template-columns: repeat(8, minmax(44px, 1fr));
-    overflow-x: auto;
-    padding-bottom: 2px;
-  }
-
-  .review-aside .btn.wide {
-    margin-top: 10px;
-  }
-
   .aside-label {
     margin-bottom: 8px;
   }
@@ -1208,7 +1345,27 @@ button {
   }
 
   .wrap {
-    padding: 22px 14px 96px;
+    padding: 22px 14px 40px;
+  }
+
+  .review-wrap {
+    padding: 16px 14px 14px;
+  }
+
+  .qbtn {
+    width: 52px;
+    height: 52px;
+    font-size: 17px;
+  }
+
+  .transport-actions .btn {
+    flex: 1 1 auto;
+    padding: 0 14px;
+  }
+
+  .transport-actions .play-main {
+    flex: 1 1 100%;
+    order: -1;
   }
 
   .player-card {
@@ -1241,10 +1398,6 @@ button {
     width: 100%;
     justify-content: flex-end;
   }
-
-  .qgrid {
-    grid-template-columns: repeat(4, 1fr);
-  }
 }
 
 /* ------------------------------------------------- 讲评：题目 + 原文截图 */
@@ -1252,12 +1405,14 @@ button {
 .review-main {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
+  min-height: 0;
+  flex: 1;
 }
 
 .question-card {
-  padding: 20px 26px 22px;
+  padding: 14px 24px 16px;
 }
 
 .q-kicker {
@@ -1269,10 +1424,10 @@ button {
 }
 
 .q-stem {
-  margin: 8px 0 0;
-  font-size: clamp(19px, 1.55vw, 24px);
+  margin: 6px 0 0;
+  font-size: clamp(18px, 1.45vw, 23px);
   font-weight: 600;
-  line-height: 1.55;
+  line-height: 1.5;
   letter-spacing: -0.01em;
 }
 
@@ -1301,12 +1456,31 @@ button {
   text-transform: uppercase;
 }
 
+.q-note {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
 .shot-card {
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.shot-head-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 16px;
+  border-bottom: 1px solid var(--line);
 }
 
 .shot-head {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1315,6 +1489,20 @@ button {
   border: 0;
   background: transparent;
   cursor: pointer;
+}
+
+.zoom-ctl {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.zoom-ctl .seg-btn {
+  height: 36px;
+  padding: 0 13px;
+  font-size: 13px;
 }
 
 .shot-title {
@@ -1336,9 +1524,90 @@ button {
   text-underline-offset: 3px;
 }
 
+/* "Where are we now": one line, big, pinned above the printed page. */
+.now-line {
+  margin: 12px 22px 0;
+  padding: 10px 14px 12px;
+  border-left: 4px solid var(--primary);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--primary-soft);
+}
+
+.now-line.pending {
+  border-left-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.now-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.now-tag {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--primary);
+}
+
+.now-line.pending .now-tag {
+  color: var(--muted);
+}
+
+.now-who {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.now-count {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.now-text {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(19px, 1.5vw, 28px);
+  line-height: 1.5;
+}
+
+.now-gap {
+  color: var(--muted);
+}
+
+.blind-note {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.blind-note b {
+  font-size: clamp(26px, 2.6vw, 40px);
+  letter-spacing: 0.08em;
+  color: var(--fg);
+}
+
+.blind-note span {
+  font-size: 15px;
+}
+
 .shot-body {
-  padding: 0 22px 22px;
-  max-height: 62vh;
+  padding: 14px 22px 22px;
+  flex: 1;
+  min-height: 0;
   overflow: auto;
 }
 
@@ -1350,7 +1619,32 @@ button {
   background: #ffffff;
 }
 
+.text-body {
+  display: flex;
+}
+
 .text-body .transcript {
-  height: 52vh;
+  flex: 1;
+  min-height: 0;
   max-width: none;
+}
+
+/* ---------------------------------------------------------- practice qstrip */
+
+.qstrip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.qstrip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.practice-wrap .hint {
+  margin-top: 14px;
 }

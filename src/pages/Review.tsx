@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Transcript } from "../components/Transcript";
+import { NowLine } from "../components/NowLine";
 import { Progress } from "../components/Progress";
 import { Icon } from "../components/Icon";
-import { audioUrl, formatTime } from "../lib/api";
+import { audioUrl, formatTime, loadIndex } from "../lib/api";
 import { useCachedAudio } from "../lib/useCachedAudio";
 import { useContent } from "../lib/useContent";
 import { usePlayer } from "../lib/usePlayer";
+import { useToday } from "../lib/today";
+import { useShotFollow } from "../lib/shotRows";
+import { lineText } from "../lib/lines";
+import type { Summary } from "../types";
 import { CacheBadge } from "./Practice";
 
 type Props = {
@@ -16,21 +21,55 @@ type Props = {
 
 type Range = { from: number; to: number };
 
+type Saved = { q: number; time: number; showText: boolean };
+type Store = Record<string, Saved>;
+
+const SAVE_KEY = "listening.review.v1";
+
+function readStore(): Store {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    const value = raw ? JSON.parse(raw) : {};
+    return value && typeof value === "object" ? (value as Store) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeSaved(id: string, saved: Saved) {
+  try {
+    const store = readStore();
+    store[id] = saved;
+    localStorage.setItem(SAVE_KEY, JSON.stringify(store));
+  } catch {
+    /* quota or private mode: the session still works, it just will not resume */
+  }
+}
+
 export function ReviewPage({ id, q, onNavigate }: Props) {
   const { content, error } = useContent(id);
   const audio = useCachedAudio(content ? audioUrl(content.audio) : null);
   const player = usePlayer(audio.url);
-  const { time, playing, toggle, play, seek } = player;
+  const { time, playing, error: playError, toggle, play, seek } = player;
   const [showText, setShowText] = useState(true);
+  const [zoom, setZoom] = useState(1);
+  const [items, setItems] = useState<Summary[] | null>(null);
+  const today = useToday();
 
   const question = content?.questions.find((item) => item.no === q) ?? content?.questions[0];
   const total = content?.questions.length ?? 0;
 
-  // The player can be showing either this question's segment or its (shared)
-  // passage. The transport follows whichever range is active.
+  // 讲评 stops at the beep, not at the end of the 8-second answer pause.
+  // Older data has beep === to, in which case nothing changes.
+  const stopAt = useMemo(() => {
+    if (!question) return null;
+    const beep = question.beep;
+    return beep != null && beep > question.from && beep < question.to ? beep : question.to;
+  }, [question]);
+
   const questionRange = useMemo<Range | null>(
-    () => (question ? { from: question.from, to: question.to } : null),
-    [question],
+    () => (question && stopAt != null ? { from: question.from, to: stopAt } : null),
+    [question, stopAt],
   );
   const [range, setRange] = useState<Range | null>(questionRange);
 
@@ -51,6 +90,14 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     play(next.from, next.to);
   }, [play, question]);
 
+  const playLine = useCallback(
+    (from: number, to: number) => {
+      const cap = range ? range.to : to;
+      play(from, Math.min(to, cap));
+    },
+    [play, range],
+  );
+
   const go = useCallback(
     (no: number) => {
       if (!question) return;
@@ -64,17 +111,76 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     [id, onNavigate, playQuestion, question, total],
   );
 
-  // Entering 讲评 waits for the teacher; moving to another question plays it.
+  // ── resume after a reload or a crash ──────────────────────────────────────
+  const restoreRef = useRef<number | null>(null);
   const entered = useRef(false);
+
+  useEffect(() => {
+    const saved = readStore()[id];
+    if (!saved) return;
+    setShowText(saved.showText !== false);
+    restoreRef.current = saved.q === q ? saved.time : null;
+    // Only when the exercise changes; question changes keep the live state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  const latest = useRef({ id, q, time, showText });
+  latest.current = { id, q, time, showText };
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      const now = latest.current;
+      writeSaved(now.id, { q: now.q, time: now.time, showText: now.showText });
+    }, 400);
+    return () => window.clearTimeout(handle);
+  }, [id, q, time, showText]);
+
+  useEffect(() => {
+    const flush = () => {
+      const now = latest.current;
+      writeSaved(now.id, { q: now.q, time: now.time, showText: now.showText });
+    };
+    window.addEventListener("pagehide", flush);
+    return () => window.removeEventListener("pagehide", flush);
+  }, []);
+
+  // Entering 讲评 waits for the teacher; moving to another question plays it.
   useEffect(() => {
     if (!audio.url || !questionRange) return;
     setRange(questionRange);
     if (!entered.current) {
       entered.current = true;
+      const saved = restoreRef.current;
+      restoreRef.current = null;
+      if (saved != null && saved > questionRange.from + 0.2 && saved < questionRange.to - 0.2) {
+        seek(saved);
+      }
       return;
     }
     play(questionRange.from, questionRange.to);
-  }, [audio.url, questionRange, play]);
+  }, [audio.url, questionRange, play, seek]);
+
+  // ── keyboard ──────────────────────────────────────────────────────────────
+  const digits = useRef<{ buf: string; timer: number | null }>({ buf: "", timer: null });
+
+  const pushDigit = useCallback(
+    (digit: string) => {
+      const state = digits.current;
+      state.buf += digit;
+      if (state.timer != null) window.clearTimeout(state.timer);
+      const commit = () => {
+        const value = Number(state.buf);
+        state.buf = "";
+        state.timer = null;
+        if (value >= 1 && value <= total) go(value);
+      };
+      const value = Number(state.buf);
+      // A second digit can only help while it could still land inside the set.
+      if (state.buf.length >= String(total).length || value * 10 > total) commit();
+      else state.timer = window.setTimeout(commit, 600);
+    },
+    [go, total],
+  );
 
   useEffect(() => {
     if (!content || !question) return;
@@ -90,28 +196,55 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         go(question.no - 1);
-      } else if (/^[1-9]$/.test(e.key)) {
-        const no = Number(e.key);
-        if (no <= total) {
-          e.preventDefault();
-          go(no);
-        }
+      } else if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        pushDigit(e.key);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [content, go, question, range, toggle, total]);
+  }, [content, go, pushDigit, question, range, toggle]);
+
+  // ── today's list, for the "next exercise" button ──────────────────────────
+  useEffect(() => {
+    let alive = true;
+    loadIndex()
+      .then((list) => {
+        if (alive) setItems(list);
+      })
+      .catch(() => {
+        if (alive) setItems([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const nextItem = useMemo(() => {
+    if (!items) return null;
+    const list = today.ids
+      .map((each) => items.find((item) => item.id === each))
+      .filter((item): item is Summary => Boolean(item));
+    const at = list.findIndex((item) => item.id === id);
+    return at >= 0 && at + 1 < list.length ? list[at + 1] : null;
+  }, [items, today.ids, id]);
+
+  // ── screenshot follow ─────────────────────────────────────────────────────
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const shot = question?.transcript;
+  useShotFollow(shot, question?.lines ?? [], time, bodyRef, svgRef, zoom);
 
   if (error) {
     return (
-      <div className="wrap">
+      <div className="wrap wide force-light">
         <div className="card notice error">{error}</div>
       </div>
     );
   }
   if (!content || !question || !range) {
     return (
-      <div className="wrap">
+      <div className="wrap wide force-light">
         <div className="card notice">正在读取内容…</div>
       </div>
     );
@@ -127,10 +260,36 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     Math.abs(range.from - question.passage.from) < 0.01 &&
     Math.abs(range.to - question.passage.to) < 0.01;
 
+  const stem = question.stem?.trim() ?? "";
+  const fallbackStem = stem
+    ? null
+    : (question.lines.find((line) => line.kind === "question") ?? null);
+  const fallbackText = fallbackStem ? lineText(fallbackStem) : "";
+  const showQuestionCard = !!(stem || fallbackText || question.options?.length);
+
+  const downloading = audio.status === "loading";
+  const playLabel = downloading
+    ? `下载中 ${Math.round(audio.progress * 100)}%`
+    : playing
+      ? "暂停"
+      : atEnd
+        ? "再播一遍"
+        : "播放";
+
+  const notice = downloading
+    ? { tone: "wait", text: `正在下载音频 ${Math.round(audio.progress * 100)}%，下完才能播放。` }
+    : playError
+      ? { tone: "error", text: playError }
+      : audio.status === "error"
+        ? { tone: "error", text: "音频不可用：下载失败。请检查网络后刷新页面。" }
+        : audio.status === "online"
+          ? { tone: "warn", text: "音频还没存到本机，断网就播不了。联网再打开一次就能存下来。" }
+          : null;
+
   return (
-    <div className="wrap">
+    <div className="wrap wide review-wrap force-light">
       <header className="review-head">
-        <div>
+        <div className="review-head-main">
           <div className="kicker">
             {content.book} · {content.unit} · {content.title}
           </div>
@@ -138,17 +297,54 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
             第 {question.no} 题 <span className="muted">/ 共 {total} 题</span>
           </h1>
         </div>
+
+        <div className="review-head-q">
+          <div className="aside-label">题号</div>
+          <div className="qgrid">
+            {content.questions.map((item) => (
+              <button
+                key={item.no}
+                className={`qbtn${item.no === question.no ? " active" : ""}`}
+                onClick={() => go(item.no)}
+                aria-label={`第 ${item.no} 题`}
+              >
+                {item.no}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="review-head-actions">
           <CacheBadge audio={audio} />
+          {nextItem && (
+            <button
+              className="btn"
+              onClick={() => onNavigate(`#/p/${nextItem.id}/q/1`)}
+              title={`${nextItem.book} · ${nextItem.unit} · ${nextItem.title}`}
+            >
+              下一条 · {nextItem.title}
+            </button>
+          )}
         </div>
       </header>
 
+      {notice && <div className={`card notice ${notice.tone}`}>{notice.text}</div>}
+
       <div className="review">
         <div className="review-main">
-          {(question.stem || question.options?.length) && (
+          {showQuestionCard && (
             <section className="card question-card">
               <div className="q-kicker">第 {question.no} 题</div>
-              {question.stem && <p className="q-stem">{question.stem}</p>}
+              {stem ? (
+                <p className="q-stem">{stem}</p>
+              ) : (
+                fallbackText && (
+                  <>
+                    <p className="q-stem">{fallbackText}</p>
+                    <p className="q-note">题面取自识别文本，以印刷原文为准。</p>
+                  </>
+                )
+              )}
               {!!question.options?.length && (
                 <ul className="q-options">
                   {question.options.map((option, i) => (
@@ -163,95 +359,131 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
           )}
 
           <section className={`card shot-card${showText ? "" : " collapsed"}`}>
-            <button className="shot-head" onClick={() => setShowText((v) => !v)}>
-              <span className="shot-title">听力原文</span>
-              <span className="shot-toggle">{showText ? "收起" : "展开"}</span>
-            </button>
+            <div className="shot-head-row">
+              <button
+                className="shot-head"
+                onClick={() => setShowText((v) => !v)}
+                aria-expanded={showText}
+              >
+                <span className="shot-title">听力原文</span>
+                <span className="shot-toggle">{showText ? "收起" : "展开"}</span>
+              </button>
+              {showText && shot && (
+                <div className="zoom-ctl" role="group" aria-label="原文大小">
+                  {[1, 1.5, 2].map((value) => (
+                    <button
+                      key={value}
+                      className={`seg-btn${zoom === value ? " on" : ""}`}
+                      onClick={() => setZoom(value)}
+                    >
+                      {value === 1 ? "适应宽度" : `${value}×`}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {!showText && (
+              <div className="blind-note">
+                <b>盲听中</b>
+                <span>原文已隐藏，学生先听。讲评时点「展开」。</span>
+              </div>
+            )}
+
             {showText && (
-              question.transcript ? (
-                <div className="shot-body">
-                  <svg
-                    className="shot"
-                    viewBox={`0 ${question.transcript.top} ${question.transcript.width} ${
-                      question.transcript.bottom - question.transcript.top
-                    }`}
-                    preserveAspectRatio="xMidYMin meet"
-                    role="img"
-                    aria-label="听力原文截图"
-                  >
-                    <image
-                      href={new URL(question.transcript.image, document.baseURI).href}
-                      width={question.transcript.width}
-                      height={question.transcript.height}
+              <>
+                <NowLine
+                  lines={question.lines}
+                  time={time}
+                  onSeek={seek}
+                  onPlayLine={playLine}
+                />
+                {shot ? (
+                  <div className="shot-body" ref={bodyRef}>
+                    <svg
+                      className="shot"
+                      ref={svgRef}
+                      style={{ width: `${zoom * 100}%` }}
+                      viewBox={`0 ${shot.top} ${shot.width} ${shot.bottom - shot.top}`}
+                      preserveAspectRatio="xMidYMin meet"
+                      role="img"
+                      aria-label="听力原文截图"
+                    >
+                      <image
+                        href={new URL(shot.image, document.baseURI).href}
+                        width={shot.width}
+                        height={shot.height}
+                      />
+                    </svg>
+                  </div>
+                ) : (
+                  <div className="shot-body text-body">
+                    <Transcript
+                      lines={question.lines}
+                      time={time}
+                      onSeek={seek}
+                      onPlayLine={playLine}
                     />
-                  </svg>
-                </div>
-              ) : (
-                <div className="shot-body text-body">
-                  <Transcript lines={question.lines} time={time} />
-                </div>
-              )
+                  </div>
+                )}
+              </>
             )}
           </section>
         </div>
-
-        <aside className="review-aside">
-          <div className="card aside-card">
-            <div className="aside-label">题号</div>
-            <div className="qgrid">
-              {content.questions.map((item) => (
-                <button
-                  key={item.no}
-                  className={`qbtn${item.no === question.no ? " active" : ""}`}
-                  onClick={() => go(item.no)}
-                >
-                  {item.no}
-                </button>
-              ))}
-            </div>
-            {question.passage?.standalone && (
-              <button className={`btn wide${onPassage ? " on" : ""}`} onClick={playPassage}>
-                重听播报段
-              </button>
-            )}
-            <p className="hint">点题号直接播这一题，播完自动停。</p>
-          </div>
-        </aside>
       </div>
 
       <div className="transport">
-        <div className="transport-progress">
-          <Progress value={position} max={length} onSeek={(t) => seek(range.from + t)} />
-          <div className="time-row">
-            <span>{formatTime(position)}</span>
-            <span>{formatTime(length)}</span>
+        <div className="transport-row">
+          <div className="transport-progress">
+            <Progress
+              value={position}
+              max={length}
+              onSeek={(t) => seek(range.from + t)}
+              label="本段进度"
+            />
+            <div className="time-row">
+              <span>{formatTime(position)}</span>
+              <span>{formatTime(length)}</span>
+            </div>
+          </div>
+
+          <div className="transport-actions">
+            <button
+              className="btn"
+              onClick={() => go(question.no - 1)}
+              disabled={question.no <= 1}
+            >
+              <Icon name="prev" size={20} /> 上一题
+            </button>
+            <button
+              className="btn primary play-main"
+              onClick={() => toggle(range.from, range.to)}
+              disabled={!audio.url || downloading}
+            >
+              <Icon name={playing ? "pause" : "play"} size={20} />
+              {playLabel}
+            </button>
+            <button className="btn" onClick={playQuestion}>
+              <Icon name="replay" size={18} /> 重播
+            </button>
+            {question.passage?.standalone && (
+              <button className={`btn${onPassage ? " on" : ""}`} onClick={playPassage}>
+                重听播报段
+              </button>
+            )}
+            <button
+              className="btn"
+              onClick={() => go(question.no + 1)}
+              disabled={question.no >= total}
+            >
+              下一题 <Icon name="next" size={20} />
+            </button>
           </div>
         </div>
 
-        <div className="transport-actions">
-          <button className="btn icon" onClick={() => go(question.no - 1)} disabled={question.no <= 1} aria-label="上一题">
-            <Icon name="prev" size={20} />
-          </button>
-          <button
-            className="btn primary"
-            onClick={() => toggle(range.from, range.to)}
-            disabled={!audio.url}
-          >
-            <Icon name={playing ? "pause" : "play"} size={16} />
-            {playing ? "暂停" : atEnd ? "再播一遍" : "播放"}
-          </button>
-          <button className="btn" onClick={playQuestion}>
-            <Icon name="replay" size={16} /> 重播
-          </button>
-          <button
-            className="btn icon"
-            onClick={() => go(question.no + 1)}
-            disabled={question.no >= total}
-            aria-label="下一题"
-          >
-            <Icon name="next" size={20} />
-          </button>
-        </div>
+        <p className="hint transport-hint">
+          播到提示音就停。空格暂停 / 继续，← → 换题，数字键跳题。点原文里的词可以跳过去。
+        </p>
       </div>
     </div>
   );

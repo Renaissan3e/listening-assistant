@@ -1,3 +1,4 @@
+import { useCallback, useEffect } from "react";
 import type { AudioState } from "../lib/useCachedAudio";
 import { audioUrl, formatTime } from "../lib/api";
 import { useCachedAudio } from "../lib/useCachedAudio";
@@ -26,27 +27,62 @@ export function PracticePage({ id, onNavigate }: Props) {
   const { content, error } = useContent(id);
   const audio = useCachedAudio(content ? audioUrl(content.audio) : null);
   const player = usePlayer(audio.url);
+  const { time, playing, error: playError, toggle, play, seek } = player;
+
+  const duration = player.duration || content?.duration || 0;
+  const downloading = audio.status === "loading";
+
+  const handleKey = useCallback(
+    (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+      if (e.code !== "Space") return;
+      e.preventDefault();
+      if (audio.url && !downloading) toggle(0);
+    },
+    [audio.url, downloading, toggle],
+  );
+
+  useEffect(() => {
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [handleKey]);
 
   if (error) {
     return (
-      <div className="wrap">
+      <div className="wrap wide force-light">
         <div className="card notice error">{error}</div>
       </div>
     );
   }
   if (!content) {
     return (
-      <div className="wrap">
+      <div className="wrap wide force-light">
         <div className="card notice">正在读取内容…</div>
       </div>
     );
   }
 
-  const duration = player.duration || content.duration;
   const ticks = content.questions.map((q) => q.from);
+  const tickLabels = content.questions.map((q) => String(q.no));
+
+  const notice = downloading
+    ? { tone: "wait", text: `正在下载音频 ${Math.round(audio.progress * 100)}%，下完才能播放。` }
+    : playError
+      ? { tone: "error", text: playError }
+      : audio.status === "error"
+        ? { tone: "error", text: "音频不可用：下载失败。请检查网络后刷新页面。" }
+        : audio.status === "online"
+          ? { tone: "warn", text: "音频还没存到本机，断网就播不了。联网再打开一次就能存下来。" }
+          : null;
+
+  const current = content.questions.reduce(
+    (found, q) => (time >= q.from ? q.no : found),
+    0,
+  );
 
   return (
-    <div className="wrap">
+    <div className="wrap wide practice-wrap force-light">
       <div className="kicker">
         {content.book} · {content.unit}
       </div>
@@ -54,47 +90,72 @@ export function PracticePage({ id, onNavigate }: Props) {
       <p className="sub">{content.subtitle}</p>
 
       <div className="stats">
-        <span className="pill">{content.questions.length} 道题</span>
+        <span className="pill">{content.questions.length} 题</span>
         <span className="pill">{formatTime(content.duration)}</span>
         <CacheBadge audio={audio} />
       </div>
 
+      {notice && <div className={`card notice ${notice.tone}`}>{notice.text}</div>}
+
       <section className="card player-card">
         <button
           className="play-big"
-          onClick={() => player.toggle(0)}
-          aria-label={player.playing ? "暂停" : "播放"}
+          onClick={() => toggle(0)}
+          disabled={!audio.url || downloading}
+          aria-label={playing ? "暂停" : "播放"}
         >
           <span className="glyph">
-            <Icon name={player.playing ? "pause" : "play"} size={34} />
+            <Icon name={playing ? "pause" : "play"} size={34} />
           </span>
         </button>
 
         <div className="player-body">
           <Progress
-            value={player.time}
+            value={time}
             max={duration}
             ticks={ticks}
-            onSeek={(t) => player.seek(t)}
+            tickLabels={tickLabels}
+            onSeek={(t) => seek(t)}
+            step={10}
+            label="整段进度"
           />
           <div className="time-row">
-            <span>{formatTime(player.time)}</span>
+            <span>{formatTime(time)}</span>
             <span>{formatTime(duration)}</span>
           </div>
           <p className="hint">
-            整段播放，含题干和 8 秒答题留白。竖线是每道题的起点。
+            整段播放，含题干和 8 秒答题留白。竖线是每道题的起点，线上数字是题号。
+            {current > 0 && ` 现在在第 ${current} 题。`}
           </p>
         </div>
       </section>
+
+      <div className="qstrip" role="group" aria-label="从某一道题开始播">
+        <span className="aside-label">从第几题开始</span>
+        <div className="qstrip-row">
+          {content.questions.map((q) => (
+            <button
+              key={q.no}
+              className={`qbtn${q.no === current ? " active" : ""}`}
+              onClick={() => play(q.from)}
+              aria-label={`从第 ${q.no} 题开始播`}
+            >
+              {q.no}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="practice-actions">
         <button className="btn primary wide" onClick={() => onNavigate(`#/p/${id}/q/1`)}>
           进入讲评模式
         </button>
-        <button className="btn" onClick={() => player.play(0)}>
+        <button className="btn" onClick={() => play(0)} disabled={!audio.url || downloading}>
           从头播放
         </button>
       </div>
+
+      <p className="hint">空格暂停 / 继续。讲评模式播到提示音就停，不会等 8 秒留白。</p>
     </div>
   );
 }
