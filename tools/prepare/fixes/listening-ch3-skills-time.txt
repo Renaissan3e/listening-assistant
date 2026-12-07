@@ -1,0 +1,34 @@
+# LEAP 5B CH3 Skills Time
+
+[intro]
+Listen and complete the table.
+
+[segment 1]
+Tom: Hi, Peter. I'm doing a survey to find out about journeys to school. Can you help me, please?
+Peter: Sure.
+Tom: Thanks. How long does it take to get to school from your home?
+Peter: It takes about forty-five minutes. I catch a bus.
+Tom: OK. Thanks, Peter. How do you get to school, Sally?
+Sally: I take the school bus.
+Tom: How long does it take to get to school?
+Sally: About half an hour.
+
+[segment 2]
+Tom: Thanks, Sally. Hi, Anna. How long does it take to get to school from your home?
+Anna: It takes ten minutes.
+Tom: That's quick!
+Anna: Yes. I walk to school.
+
+[segment 3]
+Tom: How about you, Molly?
+Molly: I catch a bus. It takes an hour.
+
+[segment 4]
+Tom: How long does it take to get to school from your home, David?
+David: It usually takes thirty-five minutes.
+Tom: Do you catch a bus?
+David: No, I catch a train.
+
+[segment 5]
+Tom: How do you get to school and how long does it take, Jim?
+Jim: My house is a long way from school. I need to take the ferry first and then the bus. It takes one and a half hours.

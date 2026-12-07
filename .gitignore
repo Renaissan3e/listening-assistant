@@ -29,3 +29,6 @@ tools/prepare/report.json
 *.njsproj
 *.sln
 *.sw?
+
+# Local distribution zip
+*.zip

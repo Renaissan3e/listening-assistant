@@ -188,7 +188,20 @@ button {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
   gap: 16px;
-  margin-top: 22px;
+  margin-top: 12px;
+}
+
+.group {
+  margin-top: 26px;
+}
+
+.group h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 .practice-card {
@@ -198,7 +211,7 @@ button {
   padding: 20px;
 }
 
-.practice-card h2 {
+.practice-card h3 {
   margin: 2px 0 0;
   font-size: 20px;
   letter-spacing: -0.02em;

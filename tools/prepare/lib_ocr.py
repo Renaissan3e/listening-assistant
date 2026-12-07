@@ -28,6 +28,14 @@ def _respace(piece: str) -> str:
     if len(piece) >= 5 and piece.isalpha():
         parts = wordninja.split(piece)
         return " ".join(parts) if len(parts) > 1 else piece
+    if len(piece) >= 8 and any(c.isdigit() for c in piece):
+        parts = []
+        for chunk in re.findall(r"[A-Za-z]+|\d+", piece):
+            if chunk.isdigit():
+                parts.append(chunk)
+            else:
+                parts.extend(wordninja.split(chunk))
+        return " ".join(parts) if len(parts) > 1 else piece
     return piece
 
 

@@ -6,7 +6,7 @@
 
 ## 现在有什么
 
-- **听力库**：LEW 5B 的 CH1–CH3，8 条练习（Practice A / B / Skills Time），共 49 MB 音频
+- **听力库**：LEW 5A/5B、LEAP 5A/5B 共 27 条练习，267 MB 音频，按教材/单元分组
 - **听力库** → 今日清单 → 开始上课
 - **练习模式**：整段播放，保留题干和 8 秒答题留白，进度条上标出每道题的起点
 - **讲评模式**：点题号播这一段，原文逐词高亮，播完自动停
@@ -80,22 +80,60 @@ python tools/prepare/batch.py \
 
 ### 三个锚点
 
-1. **配对**：`5B-CH2 B.mp3` ↔ `5B-CH2-practice B.jpg`，按去掉 practice/空格/符号后的名字配对。
+1. **配对**：`5B-CH2 B.mp3` ↔ `5B-CH2-practice B.jpg`，按去掉 practice/空格/符号、去掉年级前缀后的名字配对。三种命名都能对上：`5B-CH2 B` / `Chapter6-A` / `Listening CH6-Practice 1`。
 2. **分段**：原文里每道题后面都印着 `(beep) (8-second pause)`，音频里也有同样的 beep + 8 秒停顿。**在同一个锚点上切**，所以公告、短剧、访谈三种题型走同一套代码，不需要认识"Question 3"。
 3. **对齐**：每个文本段对齐到它自己的音频窗口（上一段停顿时长的结束 → 这一段停顿结束），产出词级时间戳。
 
 OCR 用 RapidOCR，整页按两块重叠切分后再合并（整页识别时偶尔会漏掉一行）。它经常丢词间空格（`blackenthecirclenexttothebest`），所以长词会用词频模型重新切开。
 
+### 已经灌进去的
+
+| 教材 | 条数 | 备注 |
+|---|---|---|
+| LEW 5A | 3 | CH6 |
+| LEW 5B | 9 | CH1–CH3，全部一次通过 |
+| LEAP 5A | 6 | CH6–CH7，Skills Time 用了校对稿 |
+| LEAP 5B | 9 | CH1–CH3，Skills Time 用了校对稿 |
+
+共 27 条 / 267 MB。LEAP `CH6 Practice 1` 整条只有一个 30 秒长停顿，导入后是 1 段，只能整条播——音频本身没有分题留白。
+
 ### 5B 这一轮的实测
 
 | 练习 | 段 / 停顿 | 结果 |
 |---|---|---|
-| CH1 Practice A / B / Skills | 6/6 · 8/8 · 6/6 | 导入 |
-| CH2 Practice A / B / Skills | 8/8 · 8/8 · 6/6 | 导入 |
-| CH3 Practice A / Skills | 7/7 · 3/3 | 导入 |
-| CH3 Practice B | 7/8 | 印刷标记少一个，跳过 |
+| CH1 Practice A / B / Skills | 6/6 · 8/8 · 6/6 | 一次通过 |
+| CH2 Practice A / B / Skills | 8/8 · 8/8 · 6/6 | 一次通过 |
+| CH3 Practice A / Skills | 7/7 · 3/3 | 一次通过 |
+| CH3 Practice B | 7/8 | 补了漏掉的停顿标记后导入 |
 
-合计 8/9，音频 49 MB。
+合计 9/9。
+
+### 校对：改文本，不改代码
+
+导入失败的页（比如少了一个印刷标记）用本地备课台修：
+
+```bash
+python tools/prepare/studio.py \
+  --audio-dir "<听力音频>/LEW 5B(CH1-3)" \
+  --images-dir "<听力原文>/LEW 5B(CH1-3)" \
+  --book "LEW 5B"
+```
+
+打开 `http://127.0.0.1:8770`，左边选练习，右边改原文，`保存并导入` 会重跑这一条。
+
+校对稿存在 `tools/prepare/fixes/<练习>.txt`，格式就是原文本身：
+
+```
+[intro]
+Mrs Stone is reading a poem to the class. ...
+
+[segment 1]
+Mrs Stone: 'Mum,' said Joe one day before school ...
+Narrator: Question 1: What is Joe's problem?
+```
+
+`[segment n]` 一个对应一次答题停顿；`说话人: 正文` 决定左侧标签；没有标签的行接上一位说话人。
+只要这个文件存在，导入就**跳过 OCR** 直接用它——所以修一次就永久生效。
 
 ### 已知限制
 
@@ -108,6 +146,20 @@ OCR 用 RapidOCR，整页按两块重叠切分后再合并（整页识别时偶�
 
 `.github/workflows/deploy.yml` 已配置：推到 `main` 后自动构建并发布。
 
+**GitHub Pages 在免费账号上只支持公开仓库**，而教材音频不宜公开，所以仓库是私有的，Pages 需要 Pro（$4/月）或改用 Netlify / Cloudflare Pages 从私有仓库构建。
+
 首次需要在仓库 Settings → Pages 里把 Source 选为 **GitHub Actions**。
+
+### 当前这两个环境问题
+
+1. 这台机器 `git push` 到 github.com:443 经常连不上（网页和 `api.github.com` 正常），267 MB 的音频提交推不上去。
+2. 没有可用的 Netlify 凭据，MCP 的代理部署返回 500/404。
+
+替代方案，按省事程度排：
+
+- **本地整包**：`npm run build`，把 `dist/` 压成 zip 放网盘，同事解压后用任意静态服务器打开（`npx serve dist`）。零上传、断网可用。
+- **Netlify CLI**：`npx netlify-cli login` 授权一次，再 `npx netlify-cli deploy --prod --dir=dist`。
+- **GitHub Pro + Pages**：升级后私有仓库也能发 Pages，前提是 git push 能通。
+- **音频换托管**：音频放对象存储（R2/OSS），仓库只留 JSON，推送量会降到几 MB。
 
 注意仓库体积：现在音频约 7 MB/条，一学期几十条会接近 GitHub 的 1 GB 仓库上限。删旧学期素材不会缩小历史，届时要换对象存储（R2 / 学校服务器），前端只需要改 `content/<id>.json` 里的 `audio` 字段。
