@@ -18,7 +18,7 @@ Narrator: Question 3: Why is Mum taking Joe to the doctor?
 
 [segment 4]
 Mrs Stone: 'Well,' said the doctor, 'what do you like?' 'Cake and sweets!' Joe replied. 'Chocolate, bacon, sausages too. And also anything fried!'
-Narrator: Question 4: Which word rhymes with 'replied'? a like b bacon c fried d sweets
+Narrator: Question 4: Which word rhymes with ‘replied’? a like b bacon c fried d sweets
 
 [segment 5]
 Narrator: Question 5: Which types of food does Joe like?
@@ -28,7 +28,7 @@ Mrs Stone: 'Oh no! I'm afraid your diet's not good,' The doctor sighed, shaking 
 Narrator: Question 6: How does the doctor feel?
 
 [segment 7]
-Narrator: Question 7: Joe should do what the doctor says so that ____ .
+Narrator: Question 7: Joe should do what the doctor says so that ______.
 
 [segment 8]
 Mrs Stone: 'Starting right now,' Joe's mum said, 'Your bad habits are going to stop!' But on the way home, Joe said to his mum, 'Can we go to a fast food shop?'

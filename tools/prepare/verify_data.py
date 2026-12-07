@@ -67,8 +67,23 @@ def check_content(content, rms, problems, notes):
     cid = content["id"]
     printed = printed_pauses(cid)
     questions = content["questions"]
+    covered = {}
     for i, q in enumerate(questions):
         no, start, end, beep = q["no"], q["from"], q["to"], q["beep"]
+        covers = q.get("covers")
+        if covers is not None:
+            if not (isinstance(covers, list) and covers
+                    and all(isinstance(n, int) for n in covers)):
+                problems.append("%s Q%s covers 不是正整数数组：%r" % (cid, no, covers))
+            elif covers != sorted(set(covers)) or covers[0] < 1:
+                problems.append("%s Q%s covers 不是升序、不重复的正整数：%r"
+                                % (cid, no, covers))
+            else:
+                for n in covers:
+                    if n in covered:
+                        problems.append("%s Q%s 和 Q%s 都覆盖印刷第 %d 题"
+                                        % (cid, no, covered[n], n))
+                    covered[n] = no
         if not beep < end:
             problems.append("%s Q%s beep %.2f 不早于 to %.2f" % (cid, no, beep, end))
         gap = end - beep
@@ -108,6 +123,7 @@ def counts(content):
         "questions": len(questions),
         "stem": sum(1 for q in questions if q.get("stem")),
         "options": sum(1 for q in questions if q.get("options")),
+        "covers": sum(1 for q in questions if q.get("covers")),
         "crop": sum(1 for q in questions if q.get("transcript")),
         "beep_is_to": sum(1 for q in questions if abs(q["beep"] - q["to"]) < 0.01),
         "words_in_pause": sum(1 for q in questions for ln in q["lines"] for w in ln["words"]
@@ -167,13 +183,13 @@ def main():
     print("练习 %d 条" % len(paths))
     if args.compare and before:
         print("\n%-20s %10s %10s" % ("统计", args.rev, "现在"))
-        for key in ("questions", "stem", "options", "crop", "beep_is_to",
+        for key in ("questions", "stem", "options", "covers", "crop", "beep_is_to",
                     "words_in_pause", "overlapping_crops"):
             print("%-20s %10d %10d" % (key, before.get(key, 0), totals.get(key, 0)))
     else:
-        print("题 %d，题干 %d，选项 %d，截图 %d，beep=to %d，留白里的词 %d，重叠的框 %d"
+        print("题 %d，题干 %d，选项 %d，覆盖印刷题号 %d，截图 %d，beep=to %d，留白里的词 %d，重叠的框 %d"
               % (totals.get("questions", 0), totals.get("stem", 0), totals.get("options", 0),
-                 totals.get("crop", 0), totals.get("beep_is_to", 0),
+                 totals.get("covers", 0), totals.get("crop", 0), totals.get("beep_is_to", 0),
                  totals.get("words_in_pause", 0), totals.get("overlapping_crops", 0)))
 
     print("\n留白不是 8 秒、但和印刷一致的段：%d" % len(notes))

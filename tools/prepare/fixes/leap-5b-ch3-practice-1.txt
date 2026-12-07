@@ -15,7 +15,7 @@ Narrator: Question 4: Which of the following is true?
 
 [segment 5]
 Narrator: (Repeat CJ )
-Narrator: Question 5: Mum wants togo to the garden because ·
+Narrator: Question 5: Mum wants to go to the garden because ______.
 
 [segment 6]
 Narrator: (Repeat D .) Question 6: Where do they go next?

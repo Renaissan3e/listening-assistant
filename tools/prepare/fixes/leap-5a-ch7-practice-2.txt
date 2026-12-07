@@ -18,7 +18,7 @@ Host: Oh, that's right
 Narrator: Question 3: How long has Joey been a singer for?
 
 [segment 4]
-Narrator: Question 4: Don't give up is a song from :
+Narrator: Question 4: Don't give up is a song from ______.
 
 [segment 5]
 Host: Nicky, you had your first hit film in twenty ten, didn't you?
@@ -41,15 +41,15 @@ Host: It was wonderful. And you're only seventeen! I heard you're studying the v
 Jay: Yes. I met my teacher in Beijing seven years ago. Then I went to London to study with him five years ago.
 Host: Do you miss your parents?
 Jay: A lot, but I've become a much better player.
-Narrator: Question 7: Jay is _ :
+Narrator: Question 7: Jay is ______.
 
 [segment 8]
-Narrator: Question 8: Jay has studied in London for _ :
+Narrator: Question 8: Jay has studied in London for ______.
 
 [segment 9]
 Narrator: 10
 Host: That's all for today's programme. Thanks for watching. In our next programme, our guest is Jason Fong, the Hong Kong one-hundred-metre record holder. He's just won a race in Japan and he'll tell us all about it.
-Narrator: Question 9: The next programme is about - :
+Narrator: Question 9: The next programme is about ______.
 
 [segment 10]
-Narrator: Question 10: The guest in the next programme is _ :
+Narrator: Question 10: The guest in the next programme is ______.

@@ -9,6 +9,7 @@ import { useContent } from "../lib/useContent";
 import { usePlayer } from "../lib/usePlayer";
 import { useToday } from "../lib/today";
 import { useShotFollow } from "../lib/shotRows";
+import { gridLabel, isWholePassage, printedTotal, questionLabel } from "../lib/covers";
 import { audioNotice } from "../lib/audioNotice";
 import { lineText } from "../lib/lines";
 import type { Summary } from "../types";
@@ -320,6 +321,14 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
 
   const notice = audioNotice(audio, playError);
 
+  // A pause that covers several printed questions is labelled with the printed
+  // numbers, so the count on screen is the count on the student's page.
+  const whole = isWholePassage(content.questions);
+  const printed = printedTotal(content.questions);
+  const headLabel = whole
+    ? `整篇访谈（印刷${questionLabel(question)}）`
+    : questionLabel(question);
+
   return (
     <div className="wrap wide review-wrap force-light">
       <header className="review-head">
@@ -328,7 +337,8 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
             {content.book} · {content.unit} · {content.title}
           </div>
           <h1 className="title small">
-            第 {question.no} 题 <span className="muted">/ 共 {total} 题</span>
+            {headLabel}
+            {!whole && <span className="muted"> / 共 {printed ?? total} 题</span>}
           </h1>
         </div>
 
@@ -340,9 +350,9 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
                 key={item.no}
                 className={`qbtn${item.no === question.no ? " active" : ""}`}
                 onClick={() => go(item.no)}
-                aria-label={`第 ${item.no} 题`}
+                aria-label={questionLabel(item)}
               >
-                {item.no}
+                {gridLabel(item)}
               </button>
             ))}
           </div>
@@ -368,7 +378,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
         <div className="review-main">
           {showQuestionCard && (
             <section className="card question-card">
-              <div className="q-kicker">第 {question.no} 题</div>
+              <div className="q-kicker">{headLabel}</div>
               {stem ? (
                 <p className="q-stem">{stem}</p>
               ) : (

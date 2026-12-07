@@ -18,7 +18,7 @@ Mr Beagle: Have you made some videos as well?
 Miss Rabbit: Alot! Also, I'vemetmycousinsandI'vebeentothethemepark.
 Mr Beagle: Have you already bought your souvenirs?
 Miss Rabbit: Oh, no. It's quicker to get them at the airport.
-Narrator: Question 3: Miss Rabbit has not yet.
+Narrator: Question 3: Miss Rabbit has not ______ yet.
 
 [segment 4]
 Mr Beagle: Have you made any videos yet, Miss Turtle?
@@ -40,7 +40,7 @@ Mr Beagle: I'll make a booking for you. Miss Turtle. We open at seven thirty.
 Miss Turtle: Hmm... it'ssixthirtynow. I can have a little sleep!
 Mr Beagle: Miss Rabbit, will you join Miss Turtle for dinner?
 Miss Rabbit: I've just eaten! The local food is delicious!
-Narrator: Question 6: MissTurtlecan'teatatthehotel restaurant now because
+Narrator: Question 6: Miss Turtle can’t eat at the hotel restaurant now because ______.
 
 [segment 7]
 Mr Beagle: You've already done it all, Miss Rabbit! And you have five more days here!
@@ -50,4 +50,4 @@ Narrator: Question 7: What do you think Miss Rabbit will do next?
 [segment 8]
 Mr Beagle: Miss Rabbit, you ... Oh! She's gone!
 Miss Turtle: (chuckling)That'sMissRabbit! don't like to do things quickly. I can enjoy a view for hours. you know. But Miss Rabbit runs here and there as fast asshe can! She needs to stop and smell the roses!
-Narrator: Question 8: Miss Turtle says that MissRabbit'needs to stop and smell the roses'. What does she mean?
+Narrator: Question 8: Miss Turtle says that Miss Rabbit ‘needs to stop and smell the roses’. What does she mean?

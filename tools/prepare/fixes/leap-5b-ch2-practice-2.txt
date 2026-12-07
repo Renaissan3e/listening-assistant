@@ -17,7 +17,7 @@ Narrator: Question 4: What are they?
 
 [segment 5]
 Ben: Riddle three. This is used for boiling water. Don't touch! It's very hot! Mum always drinks hot cups of tea So she uses hers a lot.
-Narrator: Question 5: This thing is made of, ·
+Narrator: Question 5: This thing is made of ______.
 
 [segment 6]
 Ben: Riddle four. This is made of china, Sometimes plastic too. It's used for holding food to eat On the table in front of you.

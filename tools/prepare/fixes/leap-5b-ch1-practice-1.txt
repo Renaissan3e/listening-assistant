@@ -13,7 +13,7 @@ Fanny: Oh, I see. I want to eat a necklace like that! Yum!
 Narrator: Question 2: What do you need to do to make the necklace?
 
 [segment 3]
-Narrator: Question 3: Why does Fanny say‘Yum'?
+Narrator: Question 3: Why does Fanny say ‘Yum’?
 
 [segment 4]
 Alan: Do you want to watch the programme with me?
@@ -33,7 +33,7 @@ Host: Now it's time for the evening news, but don't go anywhere! In the next par
 Narrator: Question 6: What time is it now?
 
 [segment 7]
-Narrator: Question 7: The next part of the radio programme is about
+Narrator: Question 7: The next part of the radio programme is about ______.
 
 [segment 8]
 Fanny: I want to learn how to bake gingerbread men, not cupcakes!

@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 import fixes  # noqa: E402
 from lib_align import align_lines, clip, load_model  # noqa: E402
+from lib_covers import covers_for_question  # noqa: E402
 from lib_ocr import QUESTION_RE, blocks_from_lines, gaps, read_page, segments  # noqa: E402
 from lib_seg import analyse, match_beeps, windows  # noqa: E402
 
@@ -180,13 +181,17 @@ def build_one(model, stem, audio, image, meta, out_dir, progress=None, fix_key=N
                     if i > 0 or orig["who"] != "intro"]
             if not kept:
                 kept = aligned
-            questions.append({
+            question = {
                 "no": i + 1,
                 "from": round(win["from"], 2),
                 "to": round(win["to"], 2),
                 "beep": win["beep"],
                 "lines": kept,
-            })
+            }
+            covers = covers_for_question(cid, [t for _who, _kind, t in block], len(segs))
+            if covers:
+                question["covers"] = covers
+            questions.append(question)
 
     content = {
         "id": cid,

@@ -2,14 +2,14 @@
 
 [segment 1]
 Announcer: This year Adventure World is twenty-one years old, and you're invited to our birthday party! Tell your schoolmates! Bring your mum and dad too!
-Narrator: Question 1: Adventure World .
+Narrator: Question 1: Adventure World ______.
 
 [segment 2]
 Narrator: Question 2: Who is this advertisement for?
 
 [segment 3]
 Announcer: Have you ever visited a cave? I haven't, and that's why I love our th rl ling new ride: Creepy Cave. Climb on and take an exciting ride into the dark! Also new is our daily parade of cartoon characters, and the Adventure World cable car! The views are fantastic!
-Narrator: Question 3: Which picture does NoT show one of the new attractions at Adventure World?
+Narrator: Question 3: Which picture does NOT show one of the new attractions at Adventure World?
 
 [segment 4]
 Announcer: Most people have never taken a photo with a koala or a kangaroo but in our Wildlife Zone. you can l You can also feed the koalas-don't miss out on this special experience! And how about a camel ride? Our new camel, Camilla. is very sweet and gentle!
@@ -20,11 +20,11 @@ Announcer: Tickets are one hundred and eighty dollars if you're aged between six
 Narrator: Question 5: For children younger than six, how much does a ticket to Adventure World cost?
 
 [segment 6]
-Narrator: Question 6: In September, you can.
+Narrator: Question 6: In September, you can ______.
 
 [segment 7]
 Announcer: Adventure World is open from quarter toten in the morning toten thirty at night. We're just twenty minutes by train from the city. Come to Adventure World today! You'll have the time of your life! There'sa lot of fun waiting for you and your friends.
-Narrator: Question 7: Adventure World is open.
+Narrator: Question 7: Adventure World is open ______.
 
 [segment 8]
-Narrator: Question 8: The announcer says,“You'll have the time of your life!'What does this mean?
+Narrator: Question 8: The announcer says, ‘You’ll have the time of your life!’ What does this mean?

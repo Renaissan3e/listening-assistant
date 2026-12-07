@@ -5,13 +5,13 @@ Dad: Hi, James!
 James: Hi, Dad.
 Dad: Are you having fun at the camp?
 James: Yes! I've met people from different places. There are students from India and Hong Kong but I haven't met the Japanese students yet. They're arriving tomorrow.
-Narrator: Question 1: At the camp, James has met students from ·
+Narrator: Question 1: At the camp, James has met students from ______.
 
 [segment 2]
 Dad: Have you written any postcards yet?
 James: Actually. I've just written one for Grandma! It has a picture of a very old tower on it. We went to see it yesterday.
 Dad: Grandma will like that.
-Narrator: Question 2: James probably wrote the postcard for his grandmother
+Narrator: Question 2: James probably wrote the postcard for his grandmother ______.
 
 [segment 3]
 Dad: Have you used your new camera?
@@ -22,7 +22,7 @@ Narrator: Question 3: Which of the following is true?
 [segment 4]
 Dad: What have you seen so far?
 James: Well, we'vealready looked at some famous paintings. We've visited a square with statues of lions too! We've also visited a museum. It has dinosaurs and lots of other exhibits. Did you know London has the biggest toy shop in the world? Wehaven'tbeen there yet but we'll go next Monday. I'm going to buy all my souvenirs there.
-Narrator: Question 4: James has not_yet.
+Narrator: Question 4: James has not ______ yet.
 
 [segment 5]
 Dad: What about the local food? Do you like it?

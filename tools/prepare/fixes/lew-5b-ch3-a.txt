@@ -8,7 +8,7 @@ Narrator: Question 1: Gary says his guest is 'an expert'. What does this mean?
 Gary: Doctor Stewart, what should we eat?
 Gary: Most people know it's unhealthy. So why do people eat too much fried food?
 Dr Stewart: Well. it's cheap and easy. Now there are a lot of fast food shops. They all sell fried food.
-Narrator: Question 2: Dr Stewart says that people eat too much fried food because
+Narrator: Question 2: Dr Stewart says that people eat too much fried food because ______.
 
 [segment 3]
 Gary: You're right. i've just been to America and I saw so many fast food shops there. Iwent there once before when I was a child but there weren't so many then.
@@ -25,15 +25,15 @@ Gary: What advice do you have for children, Doctor Stewart? What should they eat
 Dr Stewart: Meat is good, but they shouldn't have too much bacon or too many sausages. They're high in fat and salt.
 Gary: What about dairy products?
 Dr Stewart: These are important for children because they're still growing. ihey should have plenty of dairy products to give them healthy teeth and bones. It's better to have low-fat yoghurt and milk.
-Narrator: Question 5: Dr Stewart says that children should have plenty of.
+Narrator: Question 5: Dr Stewart says that children should have plenty of ______.
 
 [segment 6]
 Dr Stewart: What do you like to eat, Gary?
 Gary: I love drumsticks! Ialso like vegetables and nuts.
 Dr Stewart: We shouldn't eat too many fried drumsticks, but drumsticks are healthy when you bake them and don't eat the skin. Nuts are a good snack but we shouldn't eat too many-they're high in fat and they're often very salty. Vegetables are great, of course. You can eat as many vegetables as you like.
-Narrator: Question 6: According toDr Stewart, we shouldn't eat too many.
+Narrator: Question 6: According to Dr Stewart, we shouldn’t eat too many ______.
 
 [segment 7]
 Gary: We'll take a break now. Doctor Stewart. please stay with us so that our listeners can ask you some questions.
 Dr Stewart: Sure.
-Narrator: Question 7: Gary asks Dr Stewart to stay so that_ .
+Narrator: Question 7: Gary asks Dr Stewart to stay so that ______.

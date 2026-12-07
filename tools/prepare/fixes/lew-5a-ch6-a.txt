@@ -17,11 +17,11 @@ Narrator: Question 4: Which of the following is true?
 
 [segment 5]
 Miss Cheng: Let's go to the garden,' said Mum. 'Shall we do that? It's only a kilometre away from our flat. You can look at the flowers and I'll take a book.' ‘But it's starting to rain!' said Jack.“Mum, look!
-Narrator: Question 5: Mum wants togo to the garden because —
+Narrator: Question 5: Mum wants to go to the garden because ______.
 
 [segment 6]
 Miss Cheng: Oh dear!'said Dad.'I was going to say That I wanted to have a barbecue today!' Well'said Mum, let's go and eat dim sum.' 'Oh yes!' they all said. 'That'll be fun!'
 Narrator: Question 6: What do they do next?
 
 [segment 7]
-Narrator: Question 7: Which pair of words from the poem rhyme? a course and come b day and year c long and book horse and course
+Narrator: Question 7: Which pair of words from the poem rhyme? a course and come b day and year c long and book d horse and course

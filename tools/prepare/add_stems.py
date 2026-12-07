@@ -14,8 +14,12 @@ stem_checklist.py).
 Exercises whose page prints no questions at all (interviews, dialogues, plays)
 get nothing invented: no printed question, no stem.
 
+An answer pause that covers several printed questions ("answer Questions 1 and
+2") is recorded as `covers` on the data question, so the 讲评 page can show the
+printed numbers instead of its own count.
+
     python tools/prepare/add_stems.py --dry
-    python tools/prepare/add_stems.py
+    python tools/prepare/add_stems.py --only leap-5a-ch7-practice-1
 """
 import argparse
 import glob
@@ -28,6 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
+from lib_covers import covers_for_question, question_texts  # noqa: E402
 from lib_ocr import repair_spaces  # noqa: E402
 from lib_rows import assign_rows, norm, page_rows  # noqa: E402
 
@@ -84,12 +89,16 @@ def split_options(text):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--only", default="", help="只处理内容 id 里带这个字符串的练习")
     args = ap.parse_args()
 
     added = 0
     options_set = 0
+    covered = 0
     for path in sorted(glob.glob(os.path.join(PUBLIC, "content", "*.json"))):
         if path.endswith("index.json"):
+            continue
+        if args.only and args.only not in path:
             continue
         with open(path, encoding="utf-8") as f:
             content = json.load(f)
@@ -105,6 +114,11 @@ def main():
         owned = assign_rows(rows, [question_text(q) for q in content["questions"]])
         notes = []
         for qi, q in enumerate(content["questions"]):
+            covers = covers_for_question(cid, question_texts(q), len(content["questions"]))
+            if covers and q.get("covers") != covers:
+                q["covers"] = covers
+                covered += 1
+                notes.append("Q%s 覆盖印刷第 %s 题" % (q["no"], covers))
             ris = owned.get(qi)
             if not ris:
                 continue
@@ -137,7 +151,7 @@ def main():
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(content, f, ensure_ascii=False, separators=(",", ":"))
 
-    print("\n补题干 %d 题，拆出选项 %d 题" % (added, options_set))
+    print("\n补题干 %d 题，拆出选项 %d 题，标出覆盖的印刷题号 %d 题" % (added, options_set, covered))
 
 
 if __name__ == "__main__":

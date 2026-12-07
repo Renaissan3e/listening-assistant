@@ -32,6 +32,8 @@ export type Question = {
   passage?: Passage;
   stem?: string;
   options?: string[];
+  /** Printed question numbers this answer pause covers, when it is more than one. */
+  covers?: number[];
   transcript?: Shot;
   lines: Line[];
 };

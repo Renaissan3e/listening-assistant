@@ -777,7 +777,9 @@ button {
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-height: 0;
+  /* Never squeeze the transcript below its own minimum: a short window scrolls
+     the column instead, rather than the card painting over the controls. */
+  min-height: min-content;
 }
 
 .transcript-card {
@@ -1423,7 +1425,7 @@ button.word:not(.now):hover {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  min-height: 0;
+  min-height: min-content;
   flex: 1;
 }
 
@@ -1483,7 +1485,11 @@ button.word:not(.now):hover {
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-height: 0;
+  /* A short window squeezes the printed page down to a sliver. Never let the
+     card get shorter than this: header + the "where are we now" strip + two
+     printed lines. The column scrolls instead. Kept under what 768×1024 has to
+     spare, so that window keeps its layout. */
+  min-height: 280px;
 }
 
 .shot-head-row {
@@ -1625,6 +1631,9 @@ button.word:not(.now):hover {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  /* The printed page is as tall as it is; it must never push the panel taller,
+     only scroll inside it. */
+  contain: size;
 }
 
 .shot {
