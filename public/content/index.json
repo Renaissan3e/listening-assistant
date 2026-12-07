@@ -1,5 +1,185 @@
 [
   {
+    "id": "leap-5a-ch6-practice-1",
+    "book": "LEAP 5A",
+    "unit": "CH6",
+    "title": "Practice 1",
+    "subtitle": "",
+    "questionCount": 1,
+    "duration": 388.28,
+    "audio": "audio/leap-5a-ch6-practice-1.mp3"
+  },
+  {
+    "id": "leap-5a-ch6-practice-2",
+    "book": "LEAP 5A",
+    "unit": "CH6",
+    "title": "Practice 2",
+    "subtitle": "",
+    "questionCount": 9,
+    "duration": 443.0,
+    "audio": "audio/leap-5a-ch6-practice-2.mp3"
+  },
+  {
+    "id": "leap-5a-ch6-skills-time",
+    "book": "LEAP 5A",
+    "unit": "CH6",
+    "title": "Skills Time",
+    "subtitle": "",
+    "questionCount": 4,
+    "duration": 185.24,
+    "audio": "audio/leap-5a-ch6-skills-time.mp3"
+  },
+  {
+    "id": "leap-5a-ch7-practice-1",
+    "book": "LEAP 5A",
+    "unit": "CH7",
+    "title": "Practice 1",
+    "subtitle": "",
+    "questionCount": 3,
+    "duration": 437.88,
+    "audio": "audio/leap-5a-ch7-practice-1.mp3"
+  },
+  {
+    "id": "leap-5a-ch7-practice-2",
+    "book": "LEAP 5A",
+    "unit": "CH7",
+    "title": "Practice 2",
+    "subtitle": "",
+    "questionCount": 10,
+    "duration": 561.08,
+    "audio": "audio/leap-5a-ch7-practice-2.mp3"
+  },
+  {
+    "id": "leap-5a-ch7-skills-time",
+    "book": "LEAP 5A",
+    "unit": "CH7",
+    "title": "Skills Time",
+    "subtitle": "",
+    "questionCount": 5,
+    "duration": 211.9,
+    "audio": "audio/leap-5a-ch7-skills-time.mp3"
+  },
+  {
+    "id": "leap-5b-ch1-practice-1",
+    "book": "LEAP 5B",
+    "unit": "CH1",
+    "title": "Practice 1",
+    "subtitle": "",
+    "questionCount": 8,
+    "duration": 543.96,
+    "audio": "audio/leap-5b-ch1-practice-1.mp3"
+  },
+  {
+    "id": "leap-5b-ch1-practice-2",
+    "book": "LEAP 5B",
+    "unit": "CH1",
+    "title": "Practice 2",
+    "subtitle": "",
+    "questionCount": 8,
+    "duration": 522.65,
+    "audio": "audio/leap-5b-ch1-practice-2.mp3"
+  },
+  {
+    "id": "leap-5b-ch1-skills-time",
+    "book": "LEAP 5B",
+    "unit": "CH1",
+    "title": "Skills Time",
+    "subtitle": "",
+    "questionCount": 6,
+    "duration": 264.4,
+    "audio": "audio/leap-5b-ch1-skills-time.mp3"
+  },
+  {
+    "id": "leap-5b-ch2-practice-1",
+    "book": "LEAP 5B",
+    "unit": "CH2",
+    "title": "Practice 1",
+    "subtitle": "",
+    "questionCount": 4,
+    "duration": 452.83,
+    "audio": "audio/leap-5b-ch2-practice-1.mp3"
+  },
+  {
+    "id": "leap-5b-ch2-practice-2",
+    "book": "LEAP 5B",
+    "unit": "CH2",
+    "title": "Practice 2",
+    "subtitle": "",
+    "questionCount": 8,
+    "duration": 491.72,
+    "audio": "audio/leap-5b-ch2-practice-2.mp3"
+  },
+  {
+    "id": "leap-5b-ch2-skills-time",
+    "book": "LEAP 5B",
+    "unit": "CH2",
+    "title": "Skills Time",
+    "subtitle": "",
+    "questionCount": 6,
+    "duration": 256.39,
+    "audio": "audio/leap-5b-ch2-skills-time.mp3"
+  },
+  {
+    "id": "leap-5b-ch3-practice-1",
+    "book": "LEAP 5B",
+    "unit": "CH3",
+    "title": "Practice 1",
+    "subtitle": "",
+    "questionCount": 7,
+    "duration": 377.99,
+    "audio": "audio/leap-5b-ch3-practice-1.mp3"
+  },
+  {
+    "id": "leap-5b-ch3-practice-2",
+    "book": "LEAP 5B",
+    "unit": "CH3",
+    "title": "Practice 2",
+    "subtitle": "",
+    "questionCount": 9,
+    "duration": 474.92,
+    "audio": "audio/leap-5b-ch3-practice-2.mp3"
+  },
+  {
+    "id": "leap-5b-ch3-skills-time",
+    "book": "LEAP 5B",
+    "unit": "CH3",
+    "title": "Skills Time",
+    "subtitle": "",
+    "questionCount": 5,
+    "duration": 222.14,
+    "audio": "audio/leap-5b-ch3-skills-time.mp3"
+  },
+  {
+    "id": "lew-5a-ch6-a",
+    "book": "LEW 5A",
+    "unit": "CH6",
+    "title": "Practice A",
+    "subtitle": "",
+    "questionCount": 7,
+    "duration": 383.36,
+    "audio": "audio/lew-5a-ch6-a.mp3"
+  },
+  {
+    "id": "lew-5a-ch6-b",
+    "book": "LEW 5A",
+    "unit": "CH6",
+    "title": "Practice B",
+    "subtitle": "",
+    "questionCount": 8,
+    "duration": 511.85,
+    "audio": "audio/lew-5a-ch6-b.mp3"
+  },
+  {
+    "id": "lew-5a-ch6-skills-time",
+    "book": "LEW 5A",
+    "unit": "CH6",
+    "title": "Skills Time",
+    "subtitle": "",
+    "questionCount": 5,
+    "duration": 232.49,
+    "audio": "audio/lew-5a-ch6-skills-time.mp3"
+  },
+  {
     "id": "lew-5b-ch1-a",
     "book": "LEW 5B",
     "unit": "CH1",
@@ -68,6 +248,16 @@
     "questionCount": 7,
     "duration": 515.0,
     "audio": "audio/lew-5b-ch3-a.mp3"
+  },
+  {
+    "id": "lew-5b-ch3-b",
+    "book": "LEW 5B",
+    "unit": "CH3",
+    "title": "Practice B",
+    "subtitle": "",
+    "questionCount": 8,
+    "duration": 373.03,
+    "audio": "audio/lew-5b-ch3-b.mp3"
   },
   {
     "id": "lew-5b-ch3-skills-time",
