@@ -70,7 +70,7 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <button className="brand" onClick={() => navigate("#/")}>
-            听力讲评
+            听力助手
           </button>
 
           <nav className="seg" aria-label="主导航">
