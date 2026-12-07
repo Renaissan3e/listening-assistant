@@ -45,7 +45,7 @@ python tools/install_launcher.py --remove
 ```
 
 点按钮 → 系统问一次「是否打开 Listening Assistant Import」→ 服务起来后页面自动刷新进入导入界面。
-也可以直接用桌面快捷方式「听力讲评备课」，它等价于 `python tools/serve.py --no-build --open`。
+也可以直接用桌面快捷方式「听力助手备课」，它等价于 `python tools/serve.py --no-build --open`。
 
 构建：`npm run build`，产物在 `dist/`（`base: './'`，可以直接放到任何子路径）。
 

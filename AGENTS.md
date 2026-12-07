@@ -19,7 +19,7 @@
 ## 本地服务
 
 - `python tools/serve.py` → `http://127.0.0.1:8780`：既是播放站，也提供 `/api`（导入、校对、发布）。
-- 桌面快捷方式「听力讲评备课」= `pythonw tools/serve.py --no-build --open`。
+- 桌面快捷方式「听力助手备课」= `pythonw tools/serve.py --no-build --open`。
 - 线上「素材导入」页的启动按钮走 `la-prep://`，安装器：`python tools/install_launcher.py`（写入 HKCU，无需管理员）。
 
 ## 内容制作
