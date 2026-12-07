@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { launchLocal, probeLocal } from "../lib/prepLocal";
+import { launchLocal, probeLocal, LOCAL_PREP } from "../lib/prepLocal";
 import {
   fileToBase64,
   jobStatus,
@@ -344,8 +344,14 @@ export function PrepPage() {
             <button className="btn primary" onClick={wake} disabled={waking}>
               {waking ? "正在启动…" : "启动本机服务"}
             </button>
-            <span className="hint">最多等 25 秒</span>
+            <a className="btn" href={LOCAL_PREP}>
+              已经启动了，进入导入
+            </a>
           </div>
+          <p className="hint">
+            第一次点「启动本机服务」时，浏览器会问是否打开「Listening Assistant Import」，点允许。
+            如果本机服务已经在跑，直接点右边那个按钮。
+          </p>
           {waking && <p className="hint">正在等端口 8780 响应…</p>}
           {wakeFailed && (
             <div className="notice error card">
