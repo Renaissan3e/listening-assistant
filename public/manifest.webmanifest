@@ -1,0 +1,20 @@
+{
+  "name": "听力讲评",
+  "short_name": "听力讲评",
+  "description": "课堂用的听力练习播放器：整段练习、逐题讲评、断网也能上课。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f2ec",
+  "theme_color": "#1c3f5e",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

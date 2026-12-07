@@ -1,5 +1,7 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Summary } from "../types";
-import { formatTime } from "../lib/api";
+import { audioUrl, formatTime, warmContent } from "../lib/api";
+import { isCached, warmAudio } from "../lib/audioCache";
 import { Icon } from "../components/Icon";
 
 type Props = {
@@ -10,10 +12,126 @@ type Props = {
   onClear: () => void;
 };
 
+/**
+ * 上课顺序单独存一份：清单本身（App 里的 listening.today.v1）只管"有哪几条"，
+ * 这里管"谁先讲"。两者合并时以清单为准——清单里没有的丢掉，新加的排到末尾，
+ * 所以从素材库增删不会把排好的顺序冲掉。
+ */
+const ORDER_KEY = "listening.today.order.v1";
+
+function readOrder(): string[] {
+  try {
+    const raw = localStorage.getItem(ORDER_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+type Download = {
+  running: boolean;
+  index: number;
+  total: number;
+  title: string;
+  fraction: number;
+  failures: string[];
+};
+
+const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
 export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props) {
-  const picked = today
-    .map((id) => items.find((item) => item.id === id))
-    .filter((item): item is Summary => Boolean(item));
+  const [order, setOrder] = useState<string[]>(readOrder);
+  const [cached, setCached] = useState<Record<string, boolean>>({});
+  const [download, setDownload] = useState<Download | null>(null);
+
+  const orderedIds = useMemo(() => {
+    const inList = new Set(today);
+    const kept = order.filter((id) => inList.has(id));
+    const added = today.filter((id) => !kept.includes(id));
+    return [...kept, ...added];
+  }, [order, today]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ORDER_KEY, JSON.stringify(orderedIds));
+    } catch {
+      /* 存不下就只在这一次有效 */
+    }
+  }, [orderedIds]);
+
+  const picked = useMemo(
+    () =>
+      orderedIds
+        .map((id) => items.find((item) => item.id === id))
+        .filter((item): item is Summary => Boolean(item)),
+    [items, orderedIds],
+  );
+
+  const refreshCached = useCallback(async (list: Summary[]) => {
+    const entries = await Promise.all(
+      list.map(async (item) => [item.id, await isCached(audioUrl(item.audio))] as const),
+    );
+    setCached(Object.fromEntries(entries));
+  }, []);
+
+  useEffect(() => {
+    void refreshCached(picked);
+  }, [picked, refreshCached]);
+
+  const move = (id: string, delta: number) => {
+    const index = orderedIds.indexOf(id);
+    const target = index + delta;
+    if (index < 0 || target < 0 || target >= orderedIds.length) return;
+    const next = [...orderedIds];
+    [next[index], next[target]] = [next[target], next[index]];
+    setOrder(next);
+  };
+
+  const downloadAll = async () => {
+    const list = picked;
+    if (!list.length || download?.running) return;
+    setDownload({
+      running: true,
+      index: 0,
+      total: list.length,
+      title: list[0].title,
+      fraction: 0,
+      failures: [],
+    });
+
+    const failures: string[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      setDownload((s) => (s ? { ...s, index: i, title: item.title, fraction: 0 } : s));
+      try {
+        const result = await warmAudio(audioUrl(item.audio), (p) =>
+          setDownload((s) => (s ? { ...s, fraction: p } : s)),
+        );
+        if (!result.stored) {
+          failures.push(`${item.title}：音频没能存到本机（${result.storeError ?? "未知原因"}）`);
+        }
+      } catch (err) {
+        failures.push(`${item.title}：${message(err)}`);
+      }
+      try {
+        await warmContent(item.id);
+      } catch (err) {
+        failures.push(`${item.title}：内容或原文截图没能备到本机（${message(err)}）`);
+      }
+      setDownload((s) => (s ? { ...s, index: i + 1, fraction: 0 } : s));
+    }
+
+    await refreshCached(list);
+    setDownload({
+      running: false,
+      index: list.length,
+      total: list.length,
+      title: "",
+      fraction: 0,
+      failures,
+    });
+  };
 
   return (
     <div className="wrap">
@@ -22,16 +140,47 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
           <h1>备课室</h1>
           <p>
             {picked.length
-              ? `共 ${picked.length} 条，按顺序上课。`
+              ? `共 ${picked.length} 条，按顺序上课。用 ↑ ↓ 调顺序。`
               : "把今天要讲的练习排好队，一键开始。"}
           </p>
         </div>
         {picked.length > 0 && (
-          <button className="btn ghost" onClick={onClear}>
-            清空
-          </button>
+          <div className="today-actions">
+            <button className="btn" onClick={downloadAll} disabled={download?.running}>
+              {download?.running
+                ? `预下载中 ${Math.min(download.index + 1, download.total)}/${download.total}`
+                : "预下载全部音频"}
+            </button>
+            <button className="btn ghost" onClick={onClear} disabled={download?.running}>
+              清空
+            </button>
+          </div>
         )}
       </header>
+
+      {download && (
+        <div className={`card notice${download.failures.length ? " error" : ""}`}>
+          {download.running ? (
+            <>
+              正在预下载第 {Math.min(download.index + 1, download.total)} / {download.total} 条：
+              {download.title} · {Math.round(download.fraction * 100)}%
+            </>
+          ) : download.failures.length ? (
+            <>
+              有 {download.failures.length} 项没能备到本机，其余已就绪：
+              <ul>
+                {download.failures.map((text, i) => (
+                  <li key={i}>{text}</li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <>
+              已把 {download.total} 条的音频、内容和原文截图都存到本机，断网也能上课。
+            </>
+          )}
+        </div>
+      )}
 
       {picked.length === 0 && (
         <div className="card notice">
@@ -53,9 +202,32 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
                 <span>{item.questionCount} 段</span>
                 <span>·</span>
                 <span>{formatTime(item.duration)}</span>
+                {cached[item.id] !== undefined && (
+                  <span className={`pill${cached[item.id] ? " ok" : ""}`}>
+                    {cached[item.id] ? "已缓存" : "未缓存"}
+                  </span>
+                )}
               </div>
             </div>
             <div className="today-actions">
+              <button
+                className="btn ghost icon"
+                title="上移"
+                aria-label="上移"
+                disabled={i === 0}
+                onClick={() => move(item.id, -1)}
+              >
+                ↑
+              </button>
+              <button
+                className="btn ghost icon"
+                title="下移"
+                aria-label="下移"
+                disabled={i === picked.length - 1}
+                onClick={() => move(item.id, 1)}
+              >
+                ↓
+              </button>
               <button className="btn primary" onClick={() => onNavigate(`#/p/${item.id}`)}>
                 练习
               </button>
