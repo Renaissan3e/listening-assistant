@@ -6,9 +6,10 @@
 
 - 线上：https://renaissan3e.github.io/listening-assistant/ （GitHub Pages，仓库**公开**）
 - 公开仓库才能用免费 Pages；也就是说**教材音频对外可下载**，这是用户知情的取舍。
-- **`git push origin main` = 立刻上线生产**（Actions 构建约 2 分钟，公开仓库 Actions 免费）。所以**攒批推送**：本地改完、`npm run build` 通过、用本地 `serve.py` 点过一遍，等一批改动齐了再推。
+- **分支先行**：assistant 的任何改动（代码、内容 JSON、文档）都先提交到分支并 push 分支，**由用户确认后才合并进 `main`**。不要直接提交或推送 `main`。
+- **`main` = 立刻上线生产**（合并进 `main` 就触发 Actions 构建，约 2 分钟，公开仓库 Actions 免费）。所以分支上也要**攒批**：本地改完、`npm run build` 通过、用本地 `serve.py` 点过一遍，再提给用户确认。
 - 回滚：Revert 那一次提交再 push，或重跑旧的 Actions 运行。
-- 例外：备课室「发布」按钮是内容更新，由用户主动点。
+- 例外：备课室「发布」按钮是内容更新，由用户主动点（它自己 commit + push `main`，等于用户当场确认）。
 
 ## 网络
 

@@ -178,7 +178,9 @@ git config --global http.proxy http://127.0.0.1:7897
 
 ### 发布流程
 
-平时不用碰终端：`python tools/serve.py` → 备课 → 导入/校对 → 发布（自动 commit + push，Actions 随后重新构建）。
+分工：**我（assistant）改代码、改内容 JSON、改文档，一律先提交到分支并 push，等用户确认后再合并 `main`**；合并进 `main` 才上线。
+
+用户自己平时不用碰终端：`python tools/serve.py` → 备课 → 导入/校对 → 发布（备课室按钮自己 commit + push `main`，等于当场确认）。
 
 ### 体积
 
