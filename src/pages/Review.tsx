@@ -201,7 +201,6 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
           <button className="btn" onClick={playQuestion}>
             ↻ 重播
           </button>
-          <span className="spacer" />
           <button
             className="btn icon"
             onClick={() => go(question.no + 1)}
