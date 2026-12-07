@@ -27,6 +27,16 @@ type Store = Record<string, Saved>;
 
 const SAVE_KEY = "listening.review.v1";
 
+// Below this width the printed page fits the screen at about 11 px, which is too
+// small to read from the back of a classroom. Narrow screens open at 1.5×; the
+// teacher can still switch back to 适应宽度.
+const NARROW_QUERY = "(max-width: 1099px)";
+
+function defaultZoom(): number {
+  if (typeof window === "undefined" || !window.matchMedia) return 1;
+  return window.matchMedia(NARROW_QUERY).matches ? 1.5 : 1;
+}
+
 function readStore(): Store {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -53,7 +63,8 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   const player = usePlayer(audio.url);
   const { time, playing, error: playError, fatal, toggle, play, seek } = player;
   const [showText, setShowText] = useState(true);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(defaultZoom);
+  const [zoomChosen, setZoomChosen] = useState(false);
   const [items, setItems] = useState<Summary[] | null>(null);
   const today = useToday();
 
@@ -111,6 +122,16 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     },
     [id, onNavigate, playQuestion, question, total],
   );
+
+  useEffect(() => {
+    if (zoomChosen) return;
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const narrow = window.matchMedia(NARROW_QUERY);
+    const apply = () => setZoom(narrow.matches ? 1.5 : 1);
+    apply();
+    narrow.addEventListener("change", apply);
+    return () => narrow.removeEventListener("change", apply);
+  }, [zoomChosen]);
 
   // ── resume after a reload or a crash ──────────────────────────────────────
   const restoreRef = useRef<number | null>(null);
@@ -387,7 +408,10 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
                     <button
                       key={value}
                       className={`seg-btn${zoom === value ? " on" : ""}`}
-                      onClick={() => setZoom(value)}
+                      onClick={() => {
+                        setZoomChosen(true);
+                        setZoom(value);
+                      }}
                     >
                       {value === 1 ? "适应宽度" : `${value}×`}
                     </button>
