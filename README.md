@@ -119,18 +119,11 @@ OCR 用 RapidOCR，整页按两块重叠切分后再合并（整页识别时偶�
 
 ### 校对：改文本，不改代码
 
-导入失败的页（比如少了一个印刷标记）用本地备课台修：
+`python tools/serve.py` → 页面右上角 **备课 → 校对**：左边选练习，右边改原文，`保存` 后点 `重新导入`。
 
-```bash
-python tools/prepare/studio.py \
-  --audio-dir "<听力音频>/LEW 5B(CH1-3)" \
-  --images-dir "<听力原文>/LEW 5B(CH1-3)" \
-  --book "LEW 5B"
-```
+导入、校对、发布都在同一个页面里，不用再开第二个工具。
 
-打开 `http://127.0.0.1:8770`，左边选练习，右边改原文，`保存并导入` 会重跑这一条。
-
-校对稿存在 `tools/prepare/fixes/<练习>.txt`，格式就是原文本身：
+校对稿存在 `tools/prepare/fixes/<id>.txt`，格式就是原文本身：
 
 ```
 [intro]
@@ -153,11 +146,19 @@ Narrator: Question 1: What is Joe's problem?
 
 ## 部署
 
-线上地址：**https://renaissan3e.github.io/listening-assistant/**
+站点托管在 **Netlify**，从私有仓库构建（仓库里有教材音频，不公开）。
 
-仓库是公开的（GitHub Pages 在免费账号上只支持公开仓库），推送 `main` 后 `.github/workflows/deploy.yml` 自动构建发布。站点加了 `public/robots.txt` 的 `Disallow`，不会被搜索引擎收录，但知道地址的人能直接访问——教材音频的版权风险自负。
+`netlify.toml` 已写好：`npm run build` → `dist`。
 
-### 这台机器的网络
+首次配置（一次性，约 1 分钟）：
+
+1. 打开 https://app.netlify.com/start
+2. 选 **Import an existing project** → GitHub → 授权并选中 `listening-assistant`
+3. 构建命令和发布目录会从 `netlify.toml` 读取，直接 **Deploy**
+
+之后每次 `git push` 到 `main`，Netlify 自动重新构建发布。
+
+### 网络
 
 `github.com:443` 直连会被 reset，git 必须走系统代理（已写入全局配置）：
 
@@ -165,8 +166,12 @@ Narrator: Question 1: What is Joe's problem?
 git config --global http.proxy http://127.0.0.1:7897
 ```
 
-267 MB 一次推会被断，所以音频是按教材分几次提交推上去的。
+### 发布流程
 
-注意仓库体积：一学期几十条会接近 1 GB。届时把音频换到对象存储（R2 / OSS），前端只需要改 `content/<id>.json` 里的 `audio` 字段。
+平时不用碰终端：`python tools/serve.py` → 备课 → 导入/校对 → 发布（自动 commit + push，Netlify 随后重新构建）。
+
+### 体积
+
+音频现在 267 MB，Netlify 免费额度是 100 GB 带宽/月，够用。仓库一侧要注意：一学期后 git 历史会接近 1 GB，届时把音频换到对象存储，前端只改 `content/<id>.json` 的 `audio` 字段。
 
 注意仓库体积：现在音频约 7 MB/条，一学期几十条会接近 GitHub 的 1 GB 仓库上限。删旧学期素材不会缩小历史，届时要换对象存储（R2 / 学校服务器），前端只需要改 `content/<id>.json` 里的 `audio` 字段。

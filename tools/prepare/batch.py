@@ -119,7 +119,8 @@ def from_ocr(image_path, stem):
 
 
 def build_one(model, stem, audio, image, meta, out_dir, progress=None, fix_key=None, content_id=None):
-    key = fix_key or slug(stem)
+    cid = content_id or build_id(meta)
+    key = fix_key or cid
     fix = fixes.load(key)
     wav, info = audio_info(audio, stem)
     pauses = info["long"]
@@ -187,7 +188,6 @@ def build_one(model, stem, audio, image, meta, out_dir, progress=None, fix_key=N
                 "lines": kept,
             })
 
-    cid = content_id or build_id(meta)
     content = {
         "id": cid,
         "book": meta["book"],
@@ -209,7 +209,7 @@ def build_one(model, stem, audio, image, meta, out_dir, progress=None, fix_key=N
 
 
 def write_draft(stem, image, meta):
-    key = slug(stem)
+    key = build_id(meta)
     found = from_ocr(image, stem)
     segs = found["segments"]
     intro_lines = []
