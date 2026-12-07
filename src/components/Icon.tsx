@@ -13,7 +13,7 @@ export function Icon({ name, size = 18 }: { name: Name; size?: number }) {
     case "play":
       return (
         <svg {...common} fill="currentColor">
-          <path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.2-6.8a1 1 0 0 0 0-1.8L9.6 4.3A1 1 0 0 0 8 5.2Z" />
+          <path d="M6 5.2v13.6c0 .8.9 1.3 1.6.9l10.2-6.8a1 1 0 0 0 0-1.8L7.6 4.3A1 1 0 0 0 6 5.2Z" />
         </svg>
       );
     case "pause":

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Progress } from "../components/Progress";
 import { Icon } from "../components/Icon";
+import { ModeSwitch } from "../components/ModeSwitch";
 import { audioUrl, formatTime, loadIndex } from "../lib/api";
 import { useCachedAudio } from "../lib/useCachedAudio";
 import { useContent } from "../lib/useContent";
@@ -361,6 +362,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
         </div>
 
         <div className="review-head-actions">
+          <ModeSwitch id={id} mode="review" q={question.no} />
           <CacheBadge audio={audio} fatal={fatal} />
           {nextItem && (
             <button

@@ -7,6 +7,7 @@ import { usePlayer } from "../lib/usePlayer";
 import { audioNotice } from "../lib/audioNotice";
 import { Progress } from "../components/Progress";
 import { Icon } from "../components/Icon";
+import { ModeSwitch } from "../components/ModeSwitch";
 
 type Props = {
   id: string;
@@ -114,11 +115,16 @@ export function PracticePage({ id, onNavigate }: Props) {
 
   return (
     <div className="wrap wide practice-wrap force-light">
-      <div className="kicker">
-        {content.book} · {content.unit}
-      </div>
-      <h1 className="title">{content.title}</h1>
-      <p className="sub">{content.subtitle}</p>
+      <header className="page-head row-head">
+        <div>
+          <div className="kicker">
+            {content.book} · {content.unit}
+          </div>
+          <h1 className="title">{content.title}</h1>
+          <p className="sub">{content.subtitle}</p>
+        </div>
+        <ModeSwitch id={id} mode="practice" />
+      </header>
 
       <div className="stats">
         <span className="pill">{content.questions.length} 题</span>
@@ -181,8 +187,8 @@ export function PracticePage({ id, onNavigate }: Props) {
       </div>
 
       <div className="practice-actions">
-        <button className="btn primary wide" onClick={() => onNavigate(`#/p/${id}/q/1`)}>
-          进入讲评模式
+        <button className="btn primary wide" onClick={() => onNavigate(`#/p/${id}/answers`)}>
+          对答案（学生批改）
         </button>
         <button className="btn" onClick={() => play(0)} disabled={blocked} title={blocked ? blockedWhy : undefined}>
           从头播放

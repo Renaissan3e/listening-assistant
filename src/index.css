@@ -661,7 +661,6 @@ button {
 
 .play-big .glyph {
   display: flex;
-  transform: translateX(2px);
 }
 
 .player-body {
@@ -1650,4 +1649,42 @@ button.word:not(.now):hover {
   height: auto;
   border-radius: 8px;
   background: #ffffff;
+}
+
+/* ------------------------------------------------------------- 模式切换 */
+
+.mode-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.mode-btn {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mode-btn:hover {
+  color: var(--fg);
+}
+
+.mode-btn.on {
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-sm);
+}
+
+.sheet-view {
+  padding: 14px;
+  overflow: auto;
 }

@@ -6,6 +6,7 @@ import { LibraryPage } from "./pages/Library";
 import { TodayPage } from "./pages/Today";
 import { PracticePage } from "./pages/Practice";
 import { ReviewPage } from "./pages/Review";
+import { AnswersPage } from "./pages/Answers";
 import { PrepPage } from "./pages/Prep";
 
 type Route =
@@ -13,6 +14,7 @@ type Route =
   | { name: "today" }
   | { name: "prep" }
   | { name: "practice"; id: string }
+  | { name: "answers"; id: string }
   | { name: "review"; id: string; q: number };
 
 function parseHash(): Route {
@@ -21,6 +23,7 @@ function parseHash(): Route {
   if (parts[0] === "today") return { name: "today" };
   if (parts[0] === "prep") return { name: "prep" };
   if (parts[0] === "p" && parts[1]) {
+    if (parts[2] === "answers") return { name: "answers", id: parts[1] };
     const q = parts[2] === "q" ? Number(parts[3]) : 0;
     if (q > 0) return { name: "review", id: parts[1], q };
     return { name: "practice", id: parts[1] };
@@ -119,6 +122,7 @@ export default function App() {
         )}
         {route.name === "prep" && <PrepPage />}
         {route.name === "practice" && <PracticePage id={route.id} onNavigate={navigate} />}
+        {route.name === "answers" && <AnswersPage id={route.id} onNavigate={navigate} />}
         {route.name === "review" && (
           <ReviewPage id={route.id} q={route.q} onNavigate={navigate} />
         )}
