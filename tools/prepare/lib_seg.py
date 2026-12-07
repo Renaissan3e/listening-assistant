@@ -57,20 +57,36 @@ def analyse(wav_path):
 
 
 def windows(info, question_count):
-    """One window per question: [previous pause end, this pause end]."""
+    """One window per question: [previous pause end, this pause end].
+
+    "pause" keeps the answer pause itself, because the beep that ends the
+    question sits at its start, not at the window's end.
+    """
     long = info["long"]
     if len(long) != question_count:
         return None
     out = []
-    for i, (_s, e) in enumerate(long):
+    for i, (s, e) in enumerate(long):
         start = long[i - 1][1] if i > 0 else None
-        out.append({"from": start, "to": e, "beep": None})
+        out.append({"from": start, "to": e, "pause": (s, e), "beep": None})
     return out
 
 
 def match_beeps(info, wins):
-    """Attach the beep that ends just before each window's pause."""
+    """Attach the beep that ends just before each window's answer pause.
+
+    The recording is "question ... beep, then the answer pause", so the beep is
+    at the *start* of the pause. Older content stored the pause end here, which
+    made every question play 8 s of silence in 讲评.
+    """
     for w in wins:
-        candidates = [b for b in info["beeps"] if w["to"] - 1.5 <= b[1] <= w["to"] + 0.3]
-        w["beep"] = round(candidates[-1][1], 2) if candidates else round(w["to"], 2)
+        pause_start = w["pause"][0] if "pause" in w else w["to"]
+        candidates = [b for b in info["beeps"]
+                      if pause_start - 1.5 <= b[1] <= pause_start + 0.3]
+        if candidates:
+            w["beep"] = round(candidates[-1][1], 2)
+            w["beep_start"] = round(candidates[-1][0], 2)
+        else:
+            w["beep"] = round(pause_start, 2)
+            w["beep_start"] = round(pause_start, 2)
     return wins
