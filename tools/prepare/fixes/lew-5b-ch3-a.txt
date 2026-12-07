@@ -1,7 +1,4 @@
-# LEW 5B CH3 Practice A
-
-[intro]
-Kate is watching aTV programme. Younowhave35secondstostudythequestionsbelow. (35-second music)Now listen to the TV programme. When you hear a beep(beep), tick the best answer. The TV programme will be played two times. The TV programme will begin now.
+# Practice A
 
 [segment 1]
 Gary: Hi, and welcome to Afternoon Tea with Gary. My guest is Doctor Pam Stewart, an expert on healthy eating. She has studied diet for twenty years and has written a book about it too. I'm sure she has a lot to teach us!
@@ -14,7 +11,7 @@ Dr Stewart: Well. it's cheap and easy. Now there are a lot of fast food shops. T
 Narrator: Question 2: Dr Stewart says that people eat too much fried food because
 
 [segment 3]
-Gary: You're right. i've just been to America and I saw so many fast food shops there. I went there once before when I was a child but there weren't so many then.
+Gary: You're right. i've just been to America and I saw so many fast food shops there. Iwent there once before when I was a child but there weren't so many then.
 Dr Stewart: Yes, fast food is more popular now than ever.
 Narrator: Question 3: How many times has Gary visited America?
 
@@ -32,7 +29,7 @@ Narrator: Question 5: Dr Stewart says that children should have plenty of.
 
 [segment 6]
 Dr Stewart: What do you like to eat, Gary?
-Gary: I love drumsticks! I also like vegetables and nuts.
+Gary: I love drumsticks! Ialso like vegetables and nuts.
 Dr Stewart: We shouldn't eat too many fried drumsticks, but drumsticks are healthy when you bake them and don't eat the skin. Nuts are a good snack but we shouldn't eat too many-they're high in fat and they're often very salty. Vegetables are great, of course. You can eat as many vegetables as you like.
 Narrator: Question 6: According toDr Stewart, we shouldn't eat too many.
 

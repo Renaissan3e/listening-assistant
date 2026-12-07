@@ -1,7 +1,4 @@
-# LEW 5B CH1 Skills Time
-
-[intro]
-Listen and tick the correct box. (phone rings)
+# Skills Time
 
 [segment 1]
 Gigi: Hi, Tim!
@@ -27,8 +24,8 @@ Gigi: I've already met my aunt but I haven't met my cousins yet. I'll go to thei
 Narrator: Readsentence4. Is it true or false?
 
 [segment 5]
-Tim: What's the local food like?
-Gigi: I haven't eaten any local food yet. I want to try pout in e. It's a dish of potato chips with cheese and sauce.
+Tim: What'sthelocalfood like?
+Gigi: Ihaven't eaten any local food yet. I want to try pout in e. It's a dish of potato chips with cheese and sauce.
 Tim: That sounds unhealthy but yummy!
 Narrator: Readsentence5. Is it true or false?
 

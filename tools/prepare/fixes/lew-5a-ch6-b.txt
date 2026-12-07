@@ -1,0 +1,49 @@
+# Practice B
+
+[segment 1]
+Miss Cheng: Our class outing to Happy Country Park is next Monday! First we're going to visit Happy Farm. Yes, Mark?
+Mark: Is the farm inside the country park?
+Miss Cheng: Yes. Mark How far is it from the park entrance to the farm?
+Miss Cheng: It's two and a half kilometres.
+
+[segment 2]
+Mark: How long does it take to get there, Miss Cheng?
+Miss Cheng: It takes fifty minutes.
+
+[segment 3]
+Ann: Are we going to feed the animals, Miss Cheng?
+Miss Cheng: I'm afraid not, Ann. But there are lots of animals to look at - chickens, cows, pigs ...
+Ann: Can we pet the animals?
+Miss Cheng: Yes. Don't pet the chickens though! They might bite.
+Tom: What else are we going to do at the farm?
+Miss Cheng: We're going to plant some vegetables!
+Tom: Can we eat some vegetables, Miss Cheng?
+Miss Cheng: We need to let them grow first! But we can eat some strawberries.
+Tom: Really?
+Miss Cheng: Yes. We're going to pick strawberries.
+Tom: Great!
+
+[segment 4]
+Miss Cheng: After that we'll visit Happy Garden, next to the farm. We'll look at the plants and the butterflies. We can also feed the ducks in the pond.
+Sally: Can we catch the butterflies?
+Miss Cheng: No, we can't.
+
+[segment 5]
+Miss Cheng: QK, next we're going hiking! The start of the hiking trail is just outside the garden.
+John: How long is the trail, Miss Cheng?
+Miss Cheng: It's six kilometres.
+
+[segment 6]
+John: How long does it take to hike the trail?
+Miss Cheng: We'll hike for about an hour and then have a rest at the snack bar. After that it takes. another hour to reach the end.
+John: Can we buy snacks?
+Miss Cheng: Qf course!
+
+[segment 7]
+Miss Cheng: The hiking trail ends ata beach. So we can all walk on the sand.
+Ann: Are we going to have a picnic too?
+Miss Cheng: No, but there's a barbecue area so we'll have a barbecue.
+
+[segment 8]
+Ann: Dowe need to bring any food for the barbecue?
+Miss Cheng: No. You don't need to bring water either. Just bring a hat and some money for snacks.

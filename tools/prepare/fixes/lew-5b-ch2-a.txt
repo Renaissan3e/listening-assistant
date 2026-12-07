@@ -1,10 +1,7 @@
-# LEW 5B CH2 Practice A
-
-[intro]
-Jane is listening to a radio programme in class. Younowhave35secondstostudythenote sheet below.(35-second music)Now listen to the radio programme. When you hear a beep (beep), fill in the blank or tick the best answer. The radio programme will be played two times. The radio programme will begin now.
+# Practice A
 
 [segment 1]
-Host: Hi, everyone! Welcome to our travel show Pack Your Bags! I'm Matthew. What kinds of holi d gy activities have you done? Give us a call! Here's our first caller.
+Host: Hi, everyone! Welcome to our travel show Pack Your Bags! I'mMatthew. What kinds of holi d gy activities have you done? Give us a call! Here's our first caller.
 Kelly: Hi, Matthew. I'm Kelly Wu.
 Host: Hi, Kelly!
 
@@ -25,14 +22,14 @@ Host: Did you go to Disneyland to see the cartoon characters when you were in Ho
 Kelly: Ive never met a cartoon character. I'm not very interested in them!
 
 [segment 6]
-Host: You've been to a few places, Kelly. Which one do you like best?
+Host: You'vebeentoafewplaces, Kelly. Which onedo you like best?
 Kelly: I like Hong Kong better than Singapore. It's closer to Macau! I like England the best though.
 
 [segment 7]
 Host: Why is that?
-Kelly: I love the cakes and biscuits and i also like cool., rainy days. It's perfect for me!
+Kelly: Ilove the cakes and biscuits and i also like cool., rainy days. It's perfect for me!
 
 [segment 8]
-Host: OK. Well, I just have one more question to ask you: Is there a holiday activity you'd love to do but haven'tyet?
+Host: OK. Well, I just have one more question to ask you: Is there a holiday activity you'd love to dobuthaven'tyet?
 Kelly: Yes! I'd really like to ride a horse!
-Host: Me too! Thanks Kelly.
+Host: Metoo! Thanks Kelly.

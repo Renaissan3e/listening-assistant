@@ -1,0 +1,33 @@
+# Practice 2
+
+[segment 1]
+Host: Welcome to The Bookworm Club, the programme for school kids who love to read and write! I'm Simon. Today we're introducing the winners of our Bookworm Club competition. We asked you to write poems, stories, plays ... whatever you wanted. First up, we have Ben Tong. Ben won a prize for his riddles and he's going to read them to us now. Make a guess and tell us the answers. You may get a prize!
+Narrator: Question 1: Who is the radio programme for?
+
+[segment 2]
+Narrator: Question 2: What is the radio programme about?
+
+[segment 3]
+Host: Are you ready, Ben? Ben Yes! Ill start now. Riddle one. This large thing is made of wood. It stands up straight and tall. It's used for hanging up your clothes, Shirts and coats and all.
+Narrator: Question 3: What is it?
+
+[segment 4]
+Narrator: Ben Riddle two. These are made of cloth or silk. We close them tight at night. We open them in the morning And in comes the bright sunlight!
+Narrator: Question 4: What are they?
+
+[segment 5]
+Ben: Riddle three. This is used for boiling water. Don't touch! It's very hot! Mum always drinks hot cups of tea So she uses hers a lot.
+Narrator: Question 5: This thing is made of, ·
+
+[segment 6]
+Ben: Riddle four. This is made of china, Sometimes plastic too. It's used for holding food to eat On the table in front of you.
+Narrator: Question 6: What is the answer to riddle four?
+
+[segment 7]
+Ben: Riddle five. This is made of plastic. It can be used for washing hands, Or washing fruit and vegetables, Or even plates and pans.
+Narrator: Question 7: Which of the following uses is NOT mentioned?
+
+[segment 8]
+Ben: Riddle six. Your pet may like to sleep on this. It's always on the floor. You can find it in the living room Or outside your front door.
+Host: Great riddles, Ben. Thankyou! Now let's see how many of our listeners know the answers. Give us a call!
+Narrator: Question 8: What is the answer to riddle six?

@@ -1,7 +1,4 @@
-# LEW 5B CH2 Skills Time
-
-[intro]
-Has D and one these things? Listen and complete the table. Put a tick in the correct box
+# Skills Time
 
 [segment 1]
 Emma: I'm doing a survey about holiday activities, Dan. CanI ask you some questions, please?

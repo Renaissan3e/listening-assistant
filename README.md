@@ -19,8 +19,17 @@
 
 ```bash
 npm install
-npm run dev
+npm run dev      # 纯前端，5174
 ```
+
+上课/备课用同一个入口：
+
+```bash
+python tools/serve.py     # http://127.0.0.1:8780
+```
+
+`serve.py` 会同时提供播放站和 `/api`：导入素材、校对原文、一键发布都在页面上的「备课」里，
+不需要再开第二个工具。它也直接读 `public/` 的内容，所以新导入的练习刷新就能看到。
 
 构建：`npm run build`，产物在 `dist/`（`base: './'`，可以直接放到任何子路径）。
 

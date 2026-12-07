@@ -1,0 +1,29 @@
+# Skills Time
+
+[segment 1]
+Emma: I'mdoingasurveyabout holiday activities, Dan. CanI ask you some questions, please?
+Dan: Sure, Emma.
+Emma: Thanks. Have you ever been on a ride at a theme park?
+Dan: Yes, Ihave. Ive been ona ride once.
+
+[segment 2]
+Emma: Have you ever been on a boat trip?
+Dan: Yes, Ihave.
+Emma: : How many times?
+Dan: I'vebeenonaboattriptwice.
+
+[segment 3]
+Emma: Have you ever fed an animal?
+Dan: Yes. I'vefedsheepafewtimes. I loved them when I was little.
+
+[segment 4]
+Emma: Have you ever visited a cave?
+Dan: No, I'venevervisiteda cave. I really want to though.
+
+[segment 5]
+Emma: Have you ever taken a photo with a koala? That'sapopularthingtodo!
+Dan: Yes, Ihave. I'vetakenaphotowithakoalaonceinAustralia, and once at the zoo in Singapore.
+
+[segment 6]
+Emma: OK, and finally: Have you ever ridden a camel?
+Dan: No, I haven't. AndIdon'twantto! Someone told me that they spit!

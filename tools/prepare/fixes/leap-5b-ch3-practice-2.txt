@@ -1,0 +1,48 @@
+# Practice 2
+
+[segment 1]
+Miss Cheng: Our class outing to Joyful Country Park is on the third of May. That's next Monday.
+
+[segment 2]
+Miss Cheng: First, we're going to visit Joyful Farm. Yes, Alex?
+Alex: Is the farm inside the country park?
+Miss Cheng: Yes. Alex How far is it from the park entrance to the farm?
+Miss Cheng: It's two and a half kilometres.
+
+[segment 3]
+Miss Cheng: Alex How long does it take to get there, Miss Cheng?
+Miss Cheng: It takes fifty minutes.
+
+[segment 4]
+Miss Cheng: Emily Are we going to feed the animals, Miss Cheng?
+Miss Cheng: I'm afraid not, Emily. But there are lots of animals to look at - chickens, cows, Rigs ... Emily Can we touch the animals?
+Miss Cheng: Yes. Don't touch the chickens though! They might bite. Jeff What else are we going to do at the farm?
+Miss Cheng: We're going to plant some vegetables!
+Jeff: Can we eat some vegetables, Miss Cheng?
+Miss Cheng: We need to let them grow first! But we can eat some strawberries.
+Jeff: Really? : F
+Miss Cheng: Yes. We're going to pick strawberries. Jeff Great!
+
+[segment 5]
+Miss Cheng: After that, we'll visit Joyful Garden, next to the farm. We'll look at the plants and the butterflies. We can also feed the ducks in the pond.
+Kate: Can we catch the butterflies?
+Miss Cheng: No, we can't.
+
+[segment 6]
+Miss Cheng: OK, next we're going hiking! The start of the hiking trail is just outside the garden.
+Tom: How long is the trail, Miss Cheng?
+Miss Cheng: The trail has two parts. The first part is one kilometre and the second part is one and a half kilometres.
+
+[segment 7]
+Tom: How long does it take to hike the trail?
+Miss Cheng: We'll hike for about half an hour and then have a rest at the snack bar. After that. it takes an hour to reach the end.
+
+[segment 8]
+Miss Cheng: Tom Can we buy snacks?
+Miss Cheng: Of course! The hiking trail ends at a beach. So we can all walk on the sand.
+Emily: Are we going to have a picnic too?
+Miss Cheng: No, but there's a barbecue site so we'll have a barbecue.
+
+[segment 9]
+Emily: Do we need to bring any food for the barbecue?
+Miss Cheng: No. You don't need to bring water either. Just bring a hat and some money for snacks.

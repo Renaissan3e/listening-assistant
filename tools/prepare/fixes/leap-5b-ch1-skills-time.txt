@@ -1,0 +1,39 @@
+# Skills Time
+
+[segment 1]
+Gigi: Hi, Tim!
+Tim: Hello, Gigi. How's Canada?
+Gigi: Great! I've just made a video for you. I'll show you when I get home.
+Tim: Oh, good!
+Narrator: Read sentence1. Is it true or false?
+
+[segment 2]
+Tim: Will you write a postcard forme?
+Gigi: I've already written one for youl You should get it soon.
+Tim: Great!
+Narrator: Read sentence2. Is it true or false?
+
+[segment 3]
+Tim: Have you taken any photos?
+Gigi: No, I haven't taken any photos yet. My camera isn't working.
+Narrator: Read sentence3. Is it true or false?
+
+[segment 4]
+Tim: Have you met your relatives?
+Gigi: I've already met my aunt but I haven't met my cousins yet. I'll go to their house on Sunday.
+Narrator: Readsentence4. Is it true or false?
+
+[segment 5]
+Tim: What's the local food like?
+Gigi: I haven't eaten any local food yet. I want to try pout in e. It's a dish of potato chips with cheese and sauce.
+Tim: That sounds unhealthy but yummy!
+Narrator: Readsentence5. Is it true or false?
+
+[segment 6]
+Gigi: What are you doing now, Tim?
+Tim: I'm at the airport. I've just checked in.
+Gigi: Oh! Where are you going?
+Tim: My family and I are going to Singapore. I'd better go now.
+Gigi: Ok, have a good time!
+Tim: You too!
+Narrator: Readsentence6. Is it true or false?

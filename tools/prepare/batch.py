@@ -118,11 +118,13 @@ def from_ocr(image_path, stem):
     return {"segments": segs, "intro": "", "flags": flags}
 
 
-def build_one(model, stem, audio, image, meta, out_dir):
-    key = slug(stem)
+def build_one(model, stem, audio, image, meta, out_dir, progress=None, fix_key=None, content_id=None):
+    key = fix_key or slug(stem)
     fix = fixes.load(key)
     wav, info = audio_info(audio, stem)
     pauses = info["long"]
+    if progress:
+        progress("音频分析完成：%d 个停顿" % len(pauses))
 
     if fix:
         segs = fix["segments"]
@@ -137,6 +139,8 @@ def build_one(model, stem, audio, image, meta, out_dir):
         segs = ocr_segs[:-1]
         intro = ""
         flags = found["flags"]
+        if progress:
+            progress("识别原文：%d 段" % len(segs))
 
     if len(segs) != len(pauses):
         raise RuntimeError("校对稿 %d 段 / 音频停顿 %d 个，对不上"
@@ -159,6 +163,8 @@ def build_one(model, stem, audio, image, meta, out_dir):
             aligned = align_lines(model, cut, off, block)
             if aligned is None:
                 raise RuntimeError("第 %d 段对齐失败" % (i + 1))
+            if progress:
+                progress("对齐 %d/%d 段" % (i + 1, len(segs)))
 
             if i == 0:
                 anchor = [w for ln, orig in zip(aligned, spoken)
@@ -181,13 +187,15 @@ def build_one(model, stem, audio, image, meta, out_dir):
                 "lines": kept,
             })
 
+    cid = content_id or build_id(meta)
     content = {
-        "id": build_id(meta),
+        "id": cid,
         "book": meta["book"],
         "unit": meta["unit"],
         "title": meta["title"],
         "subtitle": "",
-        "audio": "audio/%s.mp3" % build_id(meta),
+        "audio": "audio/%s.mp3" % cid,
+        "rest": meta.get("rest", ""),
         "duration": round(info["duration"], 2),
         "questions": questions,
     }

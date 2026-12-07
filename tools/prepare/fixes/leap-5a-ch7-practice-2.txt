@@ -1,0 +1,55 @@
+# Practice 2
+
+[segment 1]
+Host: : Hello and welcome to Chat with Charles. I'm your host Charles Lee. With me today are Nicky Kong, Jay Li and Joey Fan. Please give them a warm welcome. (applause) Joey, congratulations on your new song Dreams are free! It's so popular! I hear it everywhere I go!
+Joey: Thanks, Charles. I like it very much because it's all mine - the music and the words.
+Host: Other people wrote your earlier songs? Joey Yes.
+Host: Well, you're a very talented songwriter and singer!
+Narrator: Question 1: Who are the guests on the show?
+
+[segment 2]
+Narrator: Question 2: Which of the following is true?
+
+[segment 3]
+Host: How long have you been a singer?
+Joey: My mother says I was singing before I started to talk! But I became a singer when I was fifteen. Host And you're twenty now? Joey Yes. Host You had your first hit song, Don't give up, in two thousand and fourteen, is that right?
+Joey: You're close. it was in twenty fifteen.
+Host: Oh, that's right
+Narrator: Question 3: How long has Joey been a singer for?
+
+[segment 4]
+Narrator: Question 4: Don't give up is a song from :
+
+[segment 5]
+Host: Nicky, you had your first hit film in twenty ten, didn't you?
+Nicky: Yes, I did. The film was My old home.
+Host: How long have you been an actor?
+Nicky: I took part in a school play in two thousand and three. I played a princess! I had so much fun that I've been acting ever since.
+Narrator: Question 5: Which of the following is NOT true?
+
+[segment 6]
+Host: I really enjoyed your latest film Street kings. You filmed that in New York, didn't you?
+Nicky: Yes. It took more than two years!
+Host: Wow! Were you glad when it was finished?
+Nicky: Well, I have many friends in New York now. But I was glad to get home to Shanghai.
+Narrator: Question 6: Why does Charles say ‘Wow!'?
+
+[segment 7]
+Host: Now, Jay, I want to tell you that I went to your violin concert last night!
+Jay: Did you enjoy it?
+Host: It was wonderful. And you're only seventeen! I heard you're studying the violin in London with a very famous teacher.
+Jay: Yes. I met my teacher in Beijing seven years ago. Then I went to London to study with him five years ago.
+Host: Do you miss your parents?
+Jay: A lot, but I've become a much better player.
+Narrator: Question 7: Jay is _ :
+
+[segment 8]
+Narrator: Question 8: Jay has studied in London for _ :
+
+[segment 9]
+Narrator: 10
+Host: That's all for today's programme. Thanks for watching. In our next programme, our guest is Jason Fong, the Hong Kong one-hundred-metre record holder. He's just won a race in Japan and he'll tell us all about it.
+Narrator: Question 9: The next programme is about - :
+
+[segment 10]
+Narrator: Question 10: The guest in the next programme is _ :

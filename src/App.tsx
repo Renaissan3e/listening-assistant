@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
 import { loadIndex } from "./lib/api";
+import { prepState } from "./lib/prep";
 import { useToday } from "./lib/today";
 import type { Summary } from "./types";
 import { LibraryPage } from "./pages/Library";
 import { TodayPage } from "./pages/Today";
 import { PracticePage } from "./pages/Practice";
 import { ReviewPage } from "./pages/Review";
+import { PrepPage } from "./pages/Prep";
 
 type Route =
   | { name: "library" }
   | { name: "today" }
+  | { name: "prep" }
   | { name: "practice"; id: string }
   | { name: "review"; id: string; q: number };
 
@@ -17,6 +20,7 @@ function parseHash(): Route {
   const raw = window.location.hash.replace(/^#\/?/, "");
   const parts = raw.split("/").filter(Boolean);
   if (parts[0] === "today") return { name: "today" };
+  if (parts[0] === "prep") return { name: "prep" };
   if (parts[0] === "p" && parts[1]) {
     const q = parts[2] === "q" ? Number(parts[3]) : 0;
     if (q > 0) return { name: "review", id: parts[1], q };
@@ -29,6 +33,7 @@ export default function App() {
   const [route, setRoute] = useState<Route>(parseHash);
   const [items, setItems] = useState<Summary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [hasPrep, setHasPrep] = useState(false);
   const today = useToday();
 
   useEffect(() => {
@@ -44,6 +49,7 @@ export default function App() {
     loadIndex()
       .then(setItems)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    prepState().then((state) => setHasPrep(Boolean(state)));
   }, []);
 
   const navigate = (hash: string) => {
@@ -67,6 +73,14 @@ export default function App() {
             听力讲评
           </button>
           <span className="spacer" />
+          {hasPrep && (
+            <button
+              className={`btn${route.name === "prep" ? " on" : ""}`}
+              onClick={() => navigate("#/prep")}
+            >
+              备课
+            </button>
+          )}
           <button
             className={`btn${route.name === "today" ? " on" : ""}`}
             onClick={() => navigate("#/today")}
@@ -95,6 +109,7 @@ export default function App() {
             onClear={today.clear}
           />
         )}
+        {route.name === "prep" && <PrepPage />}
         {route.name === "practice" && <PracticePage id={route.id} onNavigate={navigate} />}
         {route.name === "review" && (
           <ReviewPage id={route.id} q={route.q} onNavigate={navigate} />

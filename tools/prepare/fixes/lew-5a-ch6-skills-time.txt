@@ -1,0 +1,32 @@
+# Skills Time
+
+[segment 1]
+Tom: Hi, Peter. I'm doing a survey to find out about journeys to school. Can you help me please?
+Peter: Sure.
+Tom: Thanks. How long does it take to get to school from your home?
+Peter: It takes about forty-five minutes. I catch a bus.
+Tom: OK. Thanks, Peter. How do you get to school, Sally?
+Sally: I take the school bus.
+Tom: How long does it take to get to school?
+Sally: About half an hour.
+Tom: Thanks, Sally.
+
+[segment 2]
+Tom: Hi, Anna. How long does it take to get to school from your home?
+Anna: it takes ten minutes.
+Tom: That's quick!
+Anna: Yes. I walk to school.
+
+[segment 3]
+Tom: How long does it take to get to school from your home, David?
+David: It usually takes thirty-five minutes.
+Tom: Do you catch a bus?
+David: No, I catch a train.
+
+[segment 4]
+Tom: How do you get to sch gol and how long does it take, Jim?
+Jim: I take the school bus. It takes about twenty minutes to get to school.
+
+[segment 5]
+Tom: How about you, Molly?
+Molly: I catch a bus. It takes an hour.
