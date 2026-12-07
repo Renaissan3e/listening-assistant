@@ -38,6 +38,12 @@ export type Question = {
   lines: Line[];
 };
 
+export type Sheet = {
+  image: string;
+  width: number;
+  height: number;
+};
+
 export type Content = {
   id: string;
   book: string;
@@ -46,6 +52,7 @@ export type Content = {
   subtitle: string;
   audio: string;
   duration: number;
+  sheet?: Sheet;
   intro: { who: Who; text: string };
   outro?: { who: Who; text: string; from: number; to: number };
   repeat?: { from: number; to: number };

@@ -180,11 +180,6 @@ button {
   color: var(--fg);
 }
 
-.brand::after {
-  content: "·";
-  margin-left: 6px;
-  color: var(--highlight);
-}
 
 .seg {
   display: flex;
@@ -1647,4 +1642,12 @@ button.word:not(.now):hover {
 
 .practice-wrap .hint {
   margin-top: 14px;
+}
+
+.sheet-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #ffffff;
 }

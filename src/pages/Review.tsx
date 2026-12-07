@@ -62,6 +62,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   const player = usePlayer(audio.url);
   const { time, playing, error: playError, fatal, toggle, play, pause, seek } = player;
   const [showText, setShowText] = useState(true);
+  const [showSheet, setShowSheet] = useState(true);
   const [zoom, setZoom] = useState(defaultZoom);
   const [zoomChosen, setZoomChosen] = useState(false);
   const [items, setItems] = useState<Summary[] | null>(null);
@@ -399,6 +400,30 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
                     </li>
                   ))}
                 </ul>
+              )}
+            </section>
+          )}
+
+          {content.sheet && (
+            <section className={`card shot-card${showSheet ? "" : " collapsed"}`}>
+              <div className="shot-head-row">
+                <button
+                  className="shot-head"
+                  onClick={() => setShowSheet((v) => !v)}
+                  aria-expanded={showSheet}
+                >
+                  <span className="shot-title">题目页（含答案）</span>
+                  <span className="shot-toggle">{showSheet ? "收起" : "展开"}</span>
+                </button>
+              </div>
+              {showSheet && (
+                <div className="shot-body">
+                  <img
+                    className="sheet-img"
+                    src={new URL(content.sheet.image, document.baseURI).href}
+                    alt="练习册题目页，答案已标出"
+                  />
+                </div>
               )}
             </section>
           )}
