@@ -654,6 +654,12 @@ button {
   color: var(--primary);
 }
 
+.pill.warn {
+  background: var(--warn-soft);
+  border-color: color-mix(in srgb, var(--warn) 30%, var(--line));
+  color: var(--warn);
+}
+
 /* ------------------------------------------------------- practice page */
 
 .player-card {
@@ -740,6 +746,7 @@ button {
 }
 
 .review-head-main {
+  flex: 0 0 auto;
   min-width: 0;
 }
 
@@ -748,6 +755,7 @@ button {
   align-items: center;
   gap: 12px;
   min-width: 0;
+  flex: 0 1 auto;
 }
 
 .review-head-actions {
@@ -755,6 +763,7 @@ button {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  flex: 0 0 auto;
 }
 
 .review {

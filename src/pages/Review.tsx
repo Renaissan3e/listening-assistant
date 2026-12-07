@@ -9,6 +9,7 @@ import { useContent } from "../lib/useContent";
 import { usePlayer } from "../lib/usePlayer";
 import { useToday } from "../lib/today";
 import { useShotFollow } from "../lib/shotRows";
+import { audioNotice } from "../lib/audioNotice";
 import { lineText } from "../lib/lines";
 import type { Summary } from "../types";
 import { CacheBadge } from "./Practice";
@@ -50,7 +51,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   const { content, error } = useContent(id);
   const audio = useCachedAudio(content ? audioUrl(content.audio) : null);
   const player = usePlayer(audio.url);
-  const { time, playing, error: playError, toggle, play, seek } = player;
+  const { time, playing, error: playError, fatal, toggle, play, seek } = player;
   const [showText, setShowText] = useState(true);
   const [zoom, setZoom] = useState(1);
   const [items, setItems] = useState<Summary[] | null>(null);
@@ -125,24 +126,38 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   }, [id]);
 
   const latest = useRef({ id, q, time, showText });
-  latest.current = { id, q, time, showText };
 
   useEffect(() => {
-    const handle = window.setTimeout(() => {
-      const now = latest.current;
-      writeSaved(now.id, { q: now.q, time: now.time, showText: now.showText });
-    }, 400);
+    latest.current = { id, q, time, showText };
+  });
+
+  const flush = useCallback(() => {
+    const now = latest.current;
+    writeSaved(now.id, { q: now.q, time: now.time, showText: now.showText });
+  }, []);
+
+  // The hidden-text flag and the question are cheap and matter most, so they
+  // are written straight away; only the playhead is throttled.
+  useEffect(() => {
+    flush();
+  }, [id, q, showText, flush]);
+
+  useEffect(() => {
+    const handle = window.setTimeout(flush, 250);
     return () => window.clearTimeout(handle);
-  }, [id, q, time, showText]);
+  }, [time, flush]);
 
   useEffect(() => {
-    const flush = () => {
-      const now = latest.current;
-      writeSaved(now.id, { q: now.q, time: now.time, showText: now.showText });
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
     };
     window.addEventListener("pagehide", flush);
-    return () => window.removeEventListener("pagehide", flush);
-  }, []);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHide);
+    };
+  }, [flush]);
 
   // Entering 讲评 waits for the teacher; moving to another question plays it.
   useEffect(() => {
@@ -268,6 +283,12 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   const showQuestionCard = !!(stem || fallbackText || question.options?.length);
 
   const downloading = audio.status === "loading";
+  const blocked = !audio.url || downloading || fatal;
+  const blockedWhy = fatal
+    ? playError ?? "音频不可用"
+    : downloading
+      ? "音频还在下载"
+      : audio.problem ?? "音频不可用";
   const playLabel = downloading
     ? `下载中 ${Math.round(audio.progress * 100)}%`
     : playing
@@ -276,15 +297,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
         ? "再播一遍"
         : "播放";
 
-  const notice = downloading
-    ? { tone: "wait", text: `正在下载音频 ${Math.round(audio.progress * 100)}%，下完才能播放。` }
-    : playError
-      ? { tone: "error", text: playError }
-      : audio.status === "error"
-        ? { tone: "error", text: "音频不可用：下载失败。请检查网络后刷新页面。" }
-        : audio.status === "online"
-          ? { tone: "warn", text: "音频还没存到本机，断网就播不了。联网再打开一次就能存下来。" }
-          : null;
+  const notice = audioNotice(audio, playError);
 
   return (
     <div className="wrap wide review-wrap force-light">
@@ -315,7 +328,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
         </div>
 
         <div className="review-head-actions">
-          <CacheBadge audio={audio} />
+          <CacheBadge audio={audio} fatal={fatal} />
           {nextItem && (
             <button
               className="btn"
@@ -458,7 +471,8 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
             <button
               className="btn primary play-main"
               onClick={() => toggle(range.from, range.to)}
-              disabled={!audio.url || downloading}
+              disabled={blocked}
+              title={blocked ? blockedWhy : undefined}
             >
               <Icon name={playing ? "pause" : "play"} size={20} />
               {playLabel}

@@ -6,6 +6,8 @@ export type Player = {
   playing: boolean;
   /** Why playback is not happening: element error, or play() was refused. */
   error: string | null;
+  /** The source itself cannot be played; retrying will not help. */
+  fatal: boolean;
   play: (from: number, to?: number) => void;
   pause: () => void;
   toggle: (from: number, to?: number) => void;
@@ -30,6 +32,7 @@ export function usePlayer(src: string | null): Player {
   const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fatal, setFatal] = useState(false);
 
   const cancelLoop = useCallback(() => {
     if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
@@ -106,6 +109,7 @@ export function usePlayer(src: string | null): Player {
       clearStopTimer();
       stopRef.current = null;
       setPlaying(false);
+      setFatal(true);
       setError("音频不可用：文件没下完，或者网络断了。");
     });
     audioRef.current = audio;
@@ -127,6 +131,7 @@ export function usePlayer(src: string | null): Player {
     audio.load();
     setTime(0);
     setError(null);
+    setFatal(false);
   }, [src]);
 
   const play = useCallback(
@@ -145,11 +150,17 @@ export function usePlayer(src: string | null): Player {
           rafRef.current = requestAnimationFrame(loop);
           armStopTimer();
         })
-        .catch(() => {
+        .catch((err: unknown) => {
           clearStopTimer();
           stopRef.current = null;
           setPlaying(false);
-          setError("播放被浏览器拦下了，请再点一次「播放」。");
+          const name = err instanceof DOMException ? err.name : "";
+          if (name === "NotAllowedError") {
+            setError("播放被浏览器拦下了，请再点一次「播放」。");
+          } else {
+            setFatal(true);
+            setError("这个音频文件播不了（可能没下完，或者已经损坏）。");
+          }
         });
     },
     [armStopTimer, cancelLoop, clearStopTimer, loop],
@@ -193,5 +204,5 @@ export function usePlayer(src: string | null): Player {
   useEffect(() => cancelLoop, [cancelLoop]);
   useEffect(() => clearStopTimer, [clearStopTimer]);
 
-  return { time, duration, playing, error, play, pause, toggle, seek };
+  return { time, duration, playing, error, fatal, play, pause, toggle, seek };
 }

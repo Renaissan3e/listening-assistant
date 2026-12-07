@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, type RefObject } from "react";
 import type { Line, Shot } from "../types";
-import { activeLineIndex, lineText } from "./lines";
 
 /** A run of printed text rows, in the screenshot's own coordinate space. */
 export type Band = { top: number; bottom: number };
@@ -91,27 +90,46 @@ export function detectRows(src: string, shot: Shot): Promise<Band[] | null> {
 }
 
 /**
- * Spread the transcript lines over the detected rows by how much text each
+ * Spread the transcript words over the detected rows by how much text each
  * one carries. The printed rows are the ground truth for position; the OCR
- * text only tells us how the rows should be divided up.
+ * text only tells us how the rows should be divided up. One OCR line can be a
+ * whole stanza, so this works per word, not per line.
  */
-export function lineBands(lines: Line[], bands: Band[]): Band[] {
-  const texts = lines.map(lineText);
-  const total = texts.reduce((sum, t) => sum + t.length, 0) || 1;
+export function wordBands(lines: Line[], bands: Band[]): Band[] {
+  const lengths: number[] = [];
+  for (const line of lines) {
+    for (const word of line.words) lengths.push((word.w ?? "").length + 1);
+  }
+  const total = lengths.reduce((sum, n) => sum + n, 0) || 1;
   const count = bands.length;
   const out: Band[] = [];
   let done = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const first = Math.min(count - 1, Math.max(0, Math.round((done / total) * count)));
-    done += texts[i].length;
-    const last = Math.min(count - 1, Math.max(first, Math.round((done / total) * count) - 1));
-    out.push({ top: bands[first].top, bottom: bands[last].bottom });
+  for (const length of lengths) {
+    const row = Math.min(
+      count - 1,
+      Math.max(0, Math.round(((done + length / 2) / total) * count - 0.5)),
+    );
+    out.push(bands[row]);
+    done += length;
   }
   return out;
 }
 
+/** Index of the last word that has already started, in reading order. */
+export function currentWordIndex(lines: Line[], time: number): number {
+  let index = -1;
+  let flat = 0;
+  for (const line of lines) {
+    for (const word of line.words) {
+      if (word.s != null && time >= word.s) index = flat;
+      flat++;
+    }
+  }
+  return index;
+}
+
 /**
- * Keep the printed screenshot scrolled to the line that is playing, so a long
+ * Keep the printed screenshot scrolled to the word that is playing, so a long
  * passage does not have to be hunted through by hand.
  */
 export function useShotFollow(
@@ -137,25 +155,28 @@ export function useShotFollow(
   }, [shot]);
 
   const ranges = useMemo(
-    () => (bands && lines.length ? lineBands(lines, bands) : null),
+    () => (bands && lines.length ? wordBands(lines, bands) : null),
     [bands, lines],
   );
 
-  const active = activeLineIndex(lines, time);
+  const word = currentWordIndex(lines, time);
 
   useEffect(() => {
-    if (!shot || !ranges || active < 0) return;
+    if (!shot || !ranges) return;
     const body = bodyRef.current;
     const svg = svgRef.current;
     if (!body || !svg) return;
     const drawn = svg.getBoundingClientRect().width;
     if (drawn <= 0) return;
     const k = drawn / shot.width;
-    const range = ranges[active];
-    if (!range) return;
-    const centre = ((range.top + range.bottom) / 2 - shot.top) * k;
+    const target = word < 0 ? null : ranges[word];
+    if (!target) {
+      body.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    const centre = ((target.top + target.bottom) / 2 - shot.top) * k;
     body.scrollTo({ top: Math.max(0, centre - body.clientHeight / 2), behavior: "smooth" });
-  }, [shot, ranges, active, zoom, bodyRef, svgRef]);
+  }, [shot, ranges, word, zoom, bodyRef, svgRef]);
 
   return { rowsFound: !!bands };
 }
