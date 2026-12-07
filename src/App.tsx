@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { loadIndex } from "./lib/api";
-import { LOCAL_ORIGIN, LOCAL_PREP, probeLocal } from "./lib/prepLocal";
 import { useToday } from "./lib/today";
 import type { Summary } from "./types";
 import { LibraryPage } from "./pages/Library";
@@ -33,7 +32,6 @@ export default function App() {
   const [route, setRoute] = useState<Route>(parseHash);
   const [items, setItems] = useState<Summary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [hasPrep, setHasPrep] = useState(false);
   const today = useToday();
 
   useEffect(() => {
@@ -49,11 +47,6 @@ export default function App() {
     loadIndex()
       .then(setItems)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-    if (window.location.origin === LOCAL_ORIGIN || window.location.origin === "http://localhost:8780") {
-      setHasPrep(true);
-    } else {
-      void probeLocal().then(setHasPrep);
-    }
   }, []);
 
   const navigate = (hash: string) => {
@@ -62,15 +55,8 @@ export default function App() {
   };
 
   const atLibrary = route.name === "library";
+  const atToday = route.name === "today";
   const atPrep = route.name === "prep";
-
-  function openImport() {
-    if (window.location.origin === LOCAL_ORIGIN || window.location.origin === "http://localhost:8780") {
-      navigate("#/prep");
-      return;
-    }
-    window.location.href = LOCAL_PREP;
-  }
 
   return (
     <div className="app">
@@ -82,19 +68,17 @@ export default function App() {
 
           <nav className="seg" aria-label="主导航">
             <button
-              className={`seg-btn${atLibrary || route.name === "today" ? " on" : ""}`}
+              className={`seg-btn${atLibrary ? " on" : ""}`}
               onClick={() => navigate("#/")}
             >
               素材库
             </button>
-            <button className={`seg-btn${atPrep ? " on" : ""}`} onClick={() => navigate("#/prep")}>
+            <button className={`seg-btn${atToday ? " on" : ""}`} onClick={() => navigate("#/today")}>
               备课室
             </button>
-            {hasPrep && (
-              <button className="seg-btn accent" onClick={openImport}>
-                素材导入
-              </button>
-            )}
+            <button className={`seg-btn accent${atPrep ? " on" : ""}`} onClick={() => navigate("#/prep")}>
+              素材导入
+            </button>
           </nav>
 
           <span className="spacer" />

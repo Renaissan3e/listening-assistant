@@ -26,17 +26,12 @@ export function LibraryPage({ items, error, today, onNavigate, onAddToToday }: P
 
   return (
     <div className="wrap">
-      <header className="page-head row-head">
-        <div>
-          <h1>素材库</h1>
-          <p>
-            按教材和章节分层。上课前把要讲的加进今日清单。
-            {items ? ` 共 ${items.length} 条练习。` : ""}
-          </p>
-        </div>
-        <button className="btn" onClick={() => onNavigate("#/today")}>
-          今日清单{today.length > 0 ? ` · ${today.length}` : ""}
-        </button>
+      <header className="page-head">
+        <h1>素材库</h1>
+        <p>
+          按教材和章节分层。挑好练习去「备课室」排今天的顺序。
+          {items ? ` 共 ${items.length} 条。` : ""}
+        </p>
       </header>
 
       {error && <div className="card notice error">{error}</div>}

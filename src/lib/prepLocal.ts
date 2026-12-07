@@ -17,3 +17,8 @@ export async function probeLocal(timeoutMs = 1500): Promise<boolean> {
     clearTimeout(timer);
   }
 }
+
+/** Windows hands la-prep:// to the installed launcher, which runs serve.py. */
+export function launchLocal(): void {
+  window.location.href = "la-prep://start";
+}

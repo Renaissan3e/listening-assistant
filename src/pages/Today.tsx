@@ -18,8 +18,12 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
     <div className="wrap">
       <header className="page-head row-head">
         <div>
-          <h1>今日清单</h1>
-          <p>{picked.length ? `共 ${picked.length} 条，按顺序上课。` : "还没有加入内容。"}</p>
+          <h1>备课室</h1>
+          <p>
+            {picked.length
+              ? `共 ${picked.length} 条，按顺序上课。`
+              : "把今天要讲的练习排好队，一键开始。"}
+          </p>
         </div>
         {picked.length > 0 && (
           <button className="btn ghost" onClick={onClear}>
@@ -30,7 +34,8 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
 
       {picked.length === 0 && (
         <div className="card notice">
-          去 <button className="link" onClick={() => onNavigate("#/")}>听力库</button> 点「＋ 今日」把今天要讲的加进来。
+          去 <button className="link" onClick={() => onNavigate("#/")}>素材库</button> 点卡片右上角的
+          ＋，把今天要讲的加进来。
         </div>
       )}
 
@@ -44,7 +49,7 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
               </div>
               <div className="today-title">{item.title}</div>
               <div className="card-meta">
-                <span>{item.questionCount} 道题</span>
+                <span>{item.questionCount} 段</span>
                 <span>·</span>
                 <span>{formatTime(item.duration)}</span>
               </div>

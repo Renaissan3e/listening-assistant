@@ -1026,3 +1026,15 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+.wake-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 640px;
+  padding: 20px 22px;
+}
+
+.wake-card b {
+  font-size: 16px;
+}

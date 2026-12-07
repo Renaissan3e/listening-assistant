@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { launchLocal, probeLocal } from "../lib/prepLocal";
 import {
   fileToBase64,
   jobStatus,
@@ -285,21 +286,64 @@ function PublishPanel() {
 export function PrepPage() {
   const [available, setAvailable] = useState<boolean | null>(null);
   const [tab, setTab] = useState<Tab>("import");
+  const [waking, setWaking] = useState(false);
+  const [wakeFailed, setWakeFailed] = useState(false);
 
   useEffect(() => {
     prepState().then((state) => setAvailable(Boolean(state)));
   }, []);
 
+  useEffect(() => {
+    if (!waking) return;
+    const startedAt = Date.now();
+    const timer = setInterval(async () => {
+      if (await probeLocal(1200)) {
+        clearInterval(timer);
+        window.location.reload();
+        return;
+      }
+      if (Date.now() - startedAt > 25000) {
+        clearInterval(timer);
+        setWaking(false);
+        setWakeFailed(true);
+      }
+    }, 1500);
+    return () => clearInterval(timer);
+  }, [waking]);
+
+  function wake() {
+    setWakeFailed(false);
+    setWaking(true);
+    launchLocal();
+  }
+
   if (available === false) {
     return (
       <div className="wrap">
         <header className="page-head">
-          <h1>备课室</h1>
-          <p>导入、校对、发布都在这里。</p>
+          <h1>素材导入</h1>
+          <p>识别原文、按停顿拆段、生成播放数据。</p>
         </header>
-        <div className="card notice">
-          本机服务没有运行。双击桌面上的「听力讲评备课」，或在本项目里执行
-          <code> python tools/serve.py</code>，然后刷新这一页。
+        <div className="card wake-card">
+          <b>本机服务没有运行</b>
+          <p className="sub">
+            导入要用本机的 OCR 和对齐程序。点下面的按钮启动；成功后这个页面会自动刷新，
+            直接进到导入界面。
+          </p>
+          <div className="prep-actions">
+            <button className="btn primary" onClick={wake} disabled={waking}>
+              {waking ? "正在启动…" : "启动本机服务"}
+            </button>
+            <span className="hint">最多等 25 秒</span>
+          </div>
+          {waking && <p className="hint">正在等端口 8780 响应…</p>}
+          {wakeFailed && (
+            <div className="notice error card">
+              没等到服务。可能是启动器还没装：在本项目里运行一次
+              <code> python tools/install_launcher.py</code>，或直接
+              <code> python tools/serve.py</code>，然后刷新本页。
+            </div>
+          )}
         </div>
       </div>
     );
@@ -308,7 +352,7 @@ export function PrepPage() {
   return (
     <div className="wrap">
       <header className="page-head">
-        <h1>备课室</h1>
+        <h1>素材导入</h1>
         <p>导入素材、校对原文、发布。</p>
       </header>
 
