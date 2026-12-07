@@ -31,6 +31,22 @@ python tools/serve.py     # http://127.0.0.1:8780
 `serve.py` 会同时提供播放站和 `/api`：导入素材、校对原文、一键发布都在页面上的「备课」里，
 不需要再开第二个工具。它也直接读 `public/` 的内容，所以新导入的练习刷新就能看到。
 
+### 线上也能点「素材导入」
+
+线上站常驻这个按钮，点它会先探测 `http://127.0.0.1:8780/api/state`（本地服务已带 CORS）：
+
+- 本机服务在跑 → 直接跳到本机备课页
+- 没跑 → 弹窗给出命令，并可以点「启动本机服务」
+
+浏览器不能直接拉起进程，所以「启动本机服务」走的是注册过的协议处理器：
+
+```bash
+python tools/install_launcher.py      # 写到 HKCU\Software\Classes\la-prep，不需要管理员
+python tools/install_launcher.py --remove
+```
+
+第一次点会弹一次系统的「是否打开 Listening Assistant Prep？」确认框。
+
 构建：`npm run build`，产物在 `dist/`（`base: './'`，可以直接放到任何子路径）。
 
 ## 目录
