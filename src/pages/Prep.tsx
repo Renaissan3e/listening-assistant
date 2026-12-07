@@ -283,12 +283,33 @@ function PublishPanel() {
 }
 
 export function PrepPage() {
+  const [available, setAvailable] = useState<boolean | null>(null);
   const [tab, setTab] = useState<Tab>("import");
+
+  useEffect(() => {
+    prepState().then((state) => setAvailable(Boolean(state)));
+  }, []);
+
+  if (available === false) {
+    return (
+      <div className="wrap">
+        <header className="page-head">
+          <h1>备课室</h1>
+          <p>导入、校对、发布都在这里。</p>
+        </header>
+        <div className="card notice">
+          本机服务没有运行。双击桌面上的「听力讲评备课」，或在本项目里执行
+          <code> python tools/serve.py</code>，然后刷新这一页。
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="wrap">
       <header className="page-head">
-        <h1>备课</h1>
-        <p>导入素材、校对原文、发布。只有在这台电脑上打开才有这些功能。</p>
+        <h1>备课室</h1>
+        <p>导入素材、校对原文、发布。</p>
       </header>
 
       <div className="tabs">

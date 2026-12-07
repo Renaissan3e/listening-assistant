@@ -61,7 +61,10 @@ export default function App() {
     window.location.hash = hash;
   };
 
-  function openPrep() {
+  const atLibrary = route.name === "library";
+  const atPrep = route.name === "prep";
+
+  function openImport() {
     if (window.location.origin === LOCAL_ORIGIN || window.location.origin === "http://localhost:8780") {
       navigate("#/prep");
       return;
@@ -69,36 +72,38 @@ export default function App() {
     window.location.href = LOCAL_PREP;
   }
 
-  const pick = items ?? [];
-  const isHome = route.name === "library";
-
   return (
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          {!isHome && (
-            <button className="btn ghost icon" onClick={() => navigate("#/")} aria-label="返回">
-              ←
-            </button>
-          )}
           <button className="brand" onClick={() => navigate("#/")}>
             听力讲评
           </button>
-          <span className="spacer" />
-          {hasPrep && (
+
+          <nav className="seg" aria-label="主导航">
             <button
-              className={`btn${route.name === "prep" ? " on" : ""}`}
-              onClick={openPrep}
+              className={`seg-btn${atLibrary || route.name === "today" ? " on" : ""}`}
+              onClick={() => navigate("#/")}
             >
-              素材导入
+              素材库
+            </button>
+            <button className={`seg-btn${atPrep ? " on" : ""}`} onClick={() => navigate("#/prep")}>
+              备课室
+            </button>
+            {hasPrep && (
+              <button className="seg-btn accent" onClick={openImport}>
+                素材导入
+              </button>
+            )}
+          </nav>
+
+          <span className="spacer" />
+
+          {!atLibrary && (
+            <button className="btn ghost icon" onClick={() => navigate("#/")} aria-label="返回素材库">
+              ←
             </button>
           )}
-          <button
-            className={`btn${route.name === "today" ? " on" : ""}`}
-            onClick={() => navigate("#/today")}
-          >
-            今日清单{today.ids.length > 0 ? ` · ${today.ids.length}` : ""}
-          </button>
         </div>
       </header>
 
@@ -114,7 +119,7 @@ export default function App() {
         )}
         {route.name === "today" && (
           <TodayPage
-            items={pick}
+            items={items ?? []}
             today={today.ids}
             onNavigate={navigate}
             onRemove={today.remove}

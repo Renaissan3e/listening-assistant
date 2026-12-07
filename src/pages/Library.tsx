@@ -11,63 +11,77 @@ type Props = {
 };
 
 export function LibraryPage({ items, error, today, onNavigate, onAddToToday }: Props) {
-  const groups = useMemo(() => {
-    const map = new Map<string, Summary[]>();
+  const books = useMemo(() => {
+    const map = new Map<string, Map<string, Summary[]>>();
     for (const item of items ?? []) {
-      const key = `${item.book} · ${item.unit}`;
-      const list = map.get(key) ?? [];
-      list.push(item);
-      map.set(key, list);
+      if (!map.has(item.book)) map.set(item.book, new Map());
+      const units = map.get(item.book)!;
+      if (!units.has(item.unit)) units.set(item.unit, []);
+      units.get(item.unit)!.push(item);
     }
-    return [...map.entries()];
+    return [...map.entries()].map(
+      ([book, units]) => [book, [...units.entries()]] as const,
+    );
   }, [items]);
 
   return (
     <div className="wrap">
-      <header className="page-head">
-        <h1>听力库</h1>
-        <p>
-          整段练习，逐题讲评。上课前把今天要讲的加入今日清单。
-          {items ? ` 共 ${items.length} 条练习。` : ""}
-        </p>
+      <header className="page-head row-head">
+        <div>
+          <h1>素材库</h1>
+          <p>
+            按教材和章节分层。上课前把要讲的加进今日清单。
+            {items ? ` 共 ${items.length} 条练习。` : ""}
+          </p>
+        </div>
+        <button className="btn" onClick={() => onNavigate("#/today")}>
+          今日清单{today.length > 0 ? ` · ${today.length}` : ""}
+        </button>
       </header>
 
       {error && <div className="card notice error">{error}</div>}
       {!items && !error && <div className="card notice">正在读取内容…</div>}
 
-      {groups.map(([group, list]) => (
-        <section className="group" key={group}>
-          <h2>{group}</h2>
-          <div className="grid-cards">
-            {list.map((item) => {
-              const inToday = today.includes(item.id);
-              return (
-                <article className="card practice-card" key={item.id}>
-                  <h3>{item.title}</h3>
-                  <div className="card-meta">
-                    <span>{item.questionCount} 段</span>
-                    <span>·</span>
-                    <span>{formatTime(item.duration)}</span>
-                  </div>
-                  <div className="card-actions">
-                    <button className="btn primary" onClick={() => onNavigate(`#/p/${item.id}`)}>
-                      播放
-                    </button>
-                    <button className="btn" onClick={() => onNavigate(`#/p/${item.id}/q/1`)}>
-                      讲评
-                    </button>
-                    <button
-                      className={`btn${inToday ? " on" : ""}`}
-                      onClick={() => onAddToToday(item.id)}
-                      disabled={inToday}
-                    >
-                      {inToday ? "已在清单" : "＋ 今日"}
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+      {books.map(([book, units]) => (
+        <section className="book" key={book}>
+          <h2 className="book-title">{book}</h2>
+          {units.map(([unit, list]) => (
+            <div className="unit" key={unit}>
+              <div className="unit-title">{unit}</div>
+              <div className="grid-cards">
+                {list.map((item) => {
+                  const inToday = today.includes(item.id);
+                  return (
+                    <article className="card practice-card" key={item.id}>
+                      <button
+                        className={`card-add${inToday ? " on" : ""}`}
+                        onClick={() => onAddToToday(item.id)}
+                        disabled={inToday}
+                        aria-label={inToday ? "已在今日清单" : "加入今日清单"}
+                      >
+                        <span className="tip">{inToday ? "已在今日清单" : "加入今日清单"}</span>
+                        {inToday ? "✓" : "+"}
+                      </button>
+                      <h3>{item.title}</h3>
+                      <div className="card-meta">
+                        <span>{item.questionCount} 段</span>
+                        <span>·</span>
+                        <span>{formatTime(item.duration)}</span>
+                      </div>
+                      <div className="card-actions">
+                        <button className="btn primary" onClick={() => onNavigate(`#/p/${item.id}`)}>
+                          播放
+                        </button>
+                        <button className="btn" onClick={() => onNavigate(`#/p/${item.id}/q/1`)}>
+                          讲评
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </section>
       ))}
     </div>
