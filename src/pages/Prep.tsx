@@ -215,7 +215,7 @@ function CheckPanel() {
           >
             <span>{item.title}</span>
             <span className="muted">
-              {item.book} {item.unit} · {item.questionCount} 段
+              {item.book} {item.unit} · {item.questionCount} 题
             </span>
           </button>
         ))}

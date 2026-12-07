@@ -199,7 +199,7 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
               </div>
               <div className="today-title">{item.title}</div>
               <div className="card-meta">
-                <span>{item.questionCount} 段</span>
+                <span>{item.questionCount} 题</span>
                 <span>·</span>
                 <span>{formatTime(item.duration)}</span>
                 {cached[item.id] !== undefined && (

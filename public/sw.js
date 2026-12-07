@@ -9,11 +9,15 @@
  * 策略：网络优先（3 秒超时）后回落缓存；带 hash 的构建产物缓存优先。
  * DATA 这个缓存名必须和 src/lib/api.ts 里的 CONTENT_CACHE 一致：
  * 页面在 service worker 接管之前读到的 JSON 由 api.ts 写进同一个桶。
+ *
+ * 改内容 JSON（切点、beep、题干、裁切框……）之后要把 DATA_VERSION 提一级，
+ * 否则断网的机器会继续用旧桶里的 JSON。activate 会把旧桶删掉。
  */
 
 const VERSION = "v1";
+const DATA_VERSION = "v2";
 const SHELL = `listening-shell-${VERSION}`;
-const DATA = `listening-data-${VERSION}`;
+const DATA = `listening-data-${DATA_VERSION}`;
 const KEEP = new Set([SHELL, DATA]);
 const NET_TIMEOUT = 3000;
 

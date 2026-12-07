@@ -26,6 +26,15 @@
 - **切段锚点是原文里印刷的 `(beep) (8-second pause)`**，和音频里的停顿一一对应。不要按 "Question N" 解析——题库里有播报+编号题、访谈、剧本三种格式，锚点法是唯一通用的。
 - OCR 用 RapidOCR，整页切两块重叠识别再合并（整页偶尔漏行）。OCR 缓存键必须带目录：LEW/LEAP 有同名章节页（`5B-CH3-skills time.jpg`）。
 - 校对稿 `tools/prepare/fixes/<content-id>.txt` 存在时优先于 OCR，格式见 `fixes.py`。
+- **工具链要 Python 3.13**（`C:\Users\Yong Liu\AppData\Local\Programs\Python\Python313\python.exe`；没登记进 `py`，直接用全路径）。默认 `python` 是 3.14，上面没装 numpy / rapidocr，脚本会在 import 时就挂。
+- JSON 里每道题的 `beep` 是**答题留白的起点**（题目念完、提示音响起的位置），`to` 是留白结束。**讲评模式播到 `beep` 就停**，**练习模式整段播到 `to`（带 8 秒留白）**。改切点或重新对齐时别把 `beep` 写成 `to`。
+- `tools/prepare/` 里后加的脚本：
+  - `fix_beeps.py` —— 从音频重算每道题的 `beep`（回到留白起点），并把落在留白里的词级时间戳退出留白（对齐片段截到 beep）。只改 JSON，不动切点和音频。`--dry` 只报告，`--no-align` 只重算 beep。
+  - `fix_regions.py` —— 收紧每道题的原文裁切框，让它只框住本题印刷的那几行（旧的框会吃进相邻题）。`--dry` 只报告。
+  - `lib_rows.py` —— 公共库：把 OCR 框归成"印刷行"并给出几何位置，整页对整条练习做一次对齐，供 `fix_regions.py` / `stem_checklist.py` 用。
+  - `stem_checklist.py` —— 列出题面里被 OCR 弄坏的行（填空被吞、选项挤成一行、单词粘连），生成待人工核对的草稿，不写数据。
+  - `verify_data.py` —— 数据体检：段首是否落在语音上、`beep` 是否在 `to` 之前且留白是静音、有没有词时间戳伸进留白、裁切框是否重叠或出页。`--compare` 会和 HEAD 里的版本对比。改完内容 JSON 跑一遍，问题数应为 0。
+- `tools/prepare/fixes-draft/` 是**待人工核对的草稿**（如 `stems.md`），不进 `fixes/`，不会被自动应用，也不进 `public/content/`。确认后的文字要人工写进 `tools/prepare/fixes/<content-id>.txt` 再重新导入。
 
 ## 数据
 
@@ -36,5 +45,7 @@
 
 ## 浏览器侧
 
+- **`public/sw.js` 的 `DATA` 必须和 `src/lib/api.ts` 的 `CONTENT_CACHE` 同名同版本**（现在都是 `listening-data-v2`）。service worker 接管之前，页面读到的内容 JSON 由 `api.ts` 写进同一个桶；两边不一致，断网时就会读不到或读到旧的。
+- **改过 `public/content/*.json` 之后要把这个版本号提一级**（`sw.js` 的 `DATA_VERSION` + `api.ts` 的 `CONTENT_CACHE` 一起改）。不提版本的话，断网的机器会继续用旧桶里的 JSON；`sw.js` 的 `activate` 会把旧桶删掉。
 - 从 Netlify 页面跨域探测 `127.0.0.1` 受 Chrome「本地网络访问」策略影响，可能要用户允许一次；`素材导入` 页提供了「已经启动了，进入导入」兜底链接。
 - Netlify 免费函数请求体上限 ~6 MB，音频（10 MB）不能走函数；免费构建额度 300 分钟/月。

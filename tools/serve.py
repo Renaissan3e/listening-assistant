@@ -90,7 +90,7 @@ def run_import(jid, meta, audio_tmp, image_tmp):
         shutil.copyfile(image_tmp, os.path.join(PUBLIC, "source", cid + ext))
         batch.merge_index(PUBLIC, [index_entry(content)])
         write_fix_from_content(content)
-        log(jid, "完成：%d 段" % len(content["questions"]))
+        log(jid, "完成：%d 题" % len(content["questions"]))
         JOBS[jid].update(status="done", contentId=cid)
     except Exception as exc:  # noqa: BLE001
         log(jid, "失败：%s" % exc)

@@ -730,11 +730,18 @@ button {
   flex-direction: column;
   gap: 10px;
   /* Fixed, not min-height: the transcript has to be the thing that scrolls, so
-     the question grid, the controls and the passage all stay on one screen. */
+     the question grid, the controls and the passage all stay on one screen.
+     The min-height must never exceed the viewport: on a short window (a laptop
+     with a toolbar, a panel capture) a 620px floor made the document 67px taller
+     than the screen, and the sticky topbar then slid over the breadcrumb, the
+     title and the question grid. */
   height: calc(100dvh - 76px);
-  min-height: 620px;
+  min-height: 0;
   padding: 16px 20px 12px;
-  overflow: hidden;
+  /* Never let the document scroll (that is what let the topbar cover the
+     header); if a very short window still cannot fit the column, the column
+     scrolls inside itself instead. */
+  overflow: hidden auto;
 }
 
 .review-head {

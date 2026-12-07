@@ -115,7 +115,7 @@ export function LibraryPage({ items, error, today, onNavigate, onAddToToday }: P
                       </button>
                       <h3>{item.title}</h3>
                       <div className="card-meta">
-                        <span>{item.questionCount} 段</span>
+                        <span>{item.questionCount} 题</span>
                         <span>·</span>
                         <span>{formatTime(item.duration)}</span>
                       </div>
