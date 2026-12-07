@@ -31,21 +31,23 @@ python tools/serve.py     # http://127.0.0.1:8780
 `serve.py` 会同时提供播放站和 `/api`：导入素材、校对原文、一键发布都在页面上的「备课」里，
 不需要再开第二个工具。它也直接读 `public/` 的内容，所以新导入的练习刷新就能看到。
 
-### 线上也能点「素材导入」
+### 素材导入（动态入口）
 
-线上站常驻这个按钮，点它会先探测 `http://127.0.0.1:8780/api/state`（本地服务已带 CORS）：
+线上和本地都会在探测到本机服务时，才显示右上角的「素材导入」：
 
-- 本机服务在跑 → 直接跳到本机备课页
-- 没跑 → 弹窗给出命令，并可以点「启动本机服务」
+- 服务在跑 → 按钮出现，点进去就是备课页
+- 服务没跑 → 按钮不显示（线上站只负责播放）
 
-浏览器不能直接拉起进程，所以「启动本机服务」走的是注册过的协议处理器：
+桌面快捷方式「听力讲评备课」会做三件事：启动 `tools/serve.py`（无黑窗）、等端口起来、自动打开浏览器。
+如果服务本来就在跑，它只会把浏览器打开到已有服务上。
 
-```bash
-python tools/install_launcher.py      # 写到 HKCU\Software\Classes\la-prep，不需要管理员
-python tools/install_launcher.py --remove
+快捷方式指向：
+
+```
+pythonw.exe "C:\Users\Yong Liu\Projects\listening-assistant\tools\serve.py" --no-build --open
 ```
 
-第一次点会弹一次系统的「是否打开 Listening Assistant Prep？」确认框。
+项目目录搬家后，右键快捷方式改一下路径即可（或用 `python tools/serve.py --open` 手动启动）。
 
 构建：`npm run build`，产物在 `dist/`（`base: './'`，可以直接放到任何子路径）。
 
