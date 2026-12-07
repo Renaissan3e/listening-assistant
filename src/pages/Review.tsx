@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Transcript } from "../components/Transcript";
 import { Progress } from "../components/Progress";
 import { audioUrl, formatTime } from "../lib/api";
@@ -63,10 +63,15 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     [id, onNavigate, playQuestion, question, total],
   );
 
-  // Start the segment whenever the audio is ready or the question changes.
+  // Entering 讲评 waits for the teacher; moving to another question plays it.
+  const entered = useRef(false);
   useEffect(() => {
     if (!audio.url || !questionRange) return;
     setRange(questionRange);
+    if (!entered.current) {
+      entered.current = true;
+      return;
+    }
     play(questionRange.from, questionRange.to);
   }, [audio.url, questionRange, play]);
 
