@@ -1,8 +1,7 @@
 export const LOCAL_ORIGIN = "http://127.0.0.1:8780";
 export const LOCAL_PREP = `${LOCAL_ORIGIN}/#/prep`;
-export const LAUNCHER_CMD = "python tools/install_launcher.py";
-export const SERVE_CMD = "python tools/serve.py";
 
+/** True when tools/serve.py is running and answering on this machine. */
 export async function probeLocal(timeoutMs = 1500): Promise<boolean> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -17,8 +16,4 @@ export async function probeLocal(timeoutMs = 1500): Promise<boolean> {
   } finally {
     clearTimeout(timer);
   }
-}
-
-export function launchLocal(): void {
-  window.location.href = "la-prep://start";
 }

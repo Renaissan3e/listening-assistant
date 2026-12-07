@@ -329,14 +329,30 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8780)
     ap.add_argument("--no-build", action="store_true")
+    ap.add_argument("--open", action="store_true", help="启动后用浏览器打开")
     args = ap.parse_args()
+
+    url = "http://127.0.0.1:%d/" % args.port
+
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    except OSError:
+        # already running: just show it
+        if args.open:
+            import webbrowser
+            webbrowser.open(url)
+        print("服务已在运行：%s" % url)
+        return
 
     if not args.no_build and not os.path.exists(os.path.join(DIST, "index.html")):
         print("构建站点…")
         subprocess.run("npm run build", cwd=ROOT, shell=True)
 
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    print("备课+播放：http://127.0.0.1:%d/" % args.port)
+    print("备课+播放：%s" % url)
+    if args.open:
+        import threading
+        import webbrowser
+        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     server.serve_forever()
 
 
