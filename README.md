@@ -31,23 +31,21 @@ python tools/serve.py     # http://127.0.0.1:8780
 `serve.py` 会同时提供播放站和 `/api`：导入素材、校对原文、一键发布都在页面上的「备课」里，
 不需要再开第二个工具。它也直接读 `public/` 的内容，所以新导入的练习刷新就能看到。
 
-### 素材导入（动态入口）
+### 三个页面
 
-线上和本地都会在探测到本机服务时，才显示右上角的「素材导入」：
+- **素材库**：按教材 / 章节分层，卡片右上角 `＋` 加入备课清单
+- **备课室**：今天的清单，排序、移出、一键开始上课
+- **素材导入**：导入 / 校对 / 发布。需要本机服务；没有运行时页面里有「启动本机服务」按钮
 
-- 服务在跑 → 按钮出现，点进去就是备课页
-- 服务没跑 → 按钮不显示（线上站只负责播放）
+「启动本机服务」走注册过的协议处理器（浏览器不能直接拉起进程）：
 
-桌面快捷方式「听力讲评备课」会做三件事：启动 `tools/serve.py`（无黑窗）、等端口起来、自动打开浏览器。
-如果服务本来就在跑，它只会把浏览器打开到已有服务上。
-
-快捷方式指向：
-
-```
-pythonw.exe "C:\Users\Yong Liu\Projects\listening-assistant\tools\serve.py" --no-build --open
+```bash
+python tools/install_launcher.py      # HKCU\Software\Classes\la-prep，不需要管理员
+python tools/install_launcher.py --remove
 ```
 
-项目目录搬家后，右键快捷方式改一下路径即可（或用 `python tools/serve.py --open` 手动启动）。
+点按钮 → 系统问一次「是否打开 Listening Assistant Import」→ 服务起来后页面自动刷新进入导入界面。
+也可以直接用桌面快捷方式「听力讲评备课」，它等价于 `python tools/serve.py --no-build --open`。
 
 构建：`npm run build`，产物在 `dist/`（`base: './'`，可以直接放到任何子路径）。
 
@@ -137,7 +135,7 @@ OCR 用 RapidOCR，整页按两块重叠切分后再合并（整页识别时偶�
 
 ### 校对：改文本，不改代码
 
-`python tools/serve.py` → 页面右上角 **备课 → 校对**：左边选练习，右边改原文，`保存` 后点 `重新导入`。
+`python tools/serve.py` → 顶栏 **素材导入 → 校对**：左边选练习，右边改原文，`保存` 后点 `重新导入`。
 
 导入、校对、发布都在同一个页面里，不用再开第二个工具。
 
