@@ -23,6 +23,7 @@
 ## 内容制作
 
 - 一条练习 = 一个 mp3 + 一张原文截图；`tools/prepare/batch.py` 批量导入（`--dry` 只检查分段）。
+- **`batch.py` 只产出切点、原文行和词级时间戳**，题干（`stem` / `options`）和原文裁切框（`transcript`）要再跑 `add_stems.py` / `add_regions.py` 才有。所以重新导入一条练习会把这两样丢掉、并且重跑对齐；只想改题干文字时，直接改 JSON 的 `stem` / `options` 并同步写进 `tools/prepare/fixes/<content-id>.txt` 更稳（`add_stems.py --only <内容 id 里的字符串>` 只处理一条练习）。
 - **切段锚点是原文里印刷的 `(beep) (8-second pause)`**，和音频里的停顿一一对应。不要按 "Question N" 解析——题库里有播报+编号题、访谈、剧本三种格式，锚点法是唯一通用的。
 - OCR 用 RapidOCR，整页切两块重叠识别再合并（整页偶尔漏行）。OCR 缓存键必须带目录：LEW/LEAP 有同名章节页（`5B-CH3-skills time.jpg`）。
 - 校对稿 `tools/prepare/fixes/<content-id>.txt` 存在时优先于 OCR，格式见 `fixes.py`。
@@ -32,6 +33,7 @@
   - `fix_beeps.py` —— 从音频重算每道题的 `beep`（回到留白起点），并把落在留白里的词级时间戳退出留白（对齐片段截到 beep）。只改 JSON，不动切点和音频。`--dry` 只报告，`--no-align` 只重算 beep。
   - `fix_regions.py` —— 收紧每道题的原文裁切框，让它只框住本题印刷的那几行（旧的框会吃进相邻题）。`--dry` 只报告。
   - `lib_rows.py` —— 公共库：把 OCR 框归成"印刷行"并给出几何位置，整页对整条练习做一次对齐，供 `fix_regions.py` / `stem_checklist.py` 用。
+  - `lib_covers.py` —— 公共库：从印刷指令行（`You now have 15 seconds to answer Questions 1 and 2.` / `Questions 1 to 3`）解析这道题覆盖的印刷题号，写成 `covers`。`batch.py` 导入时和 `add_stems.py` 都会调它。`WHOLE_EXERCISE` 是人工表：整篇原文只有一次留白、印刷页又不印题号（只写「30 seconds to write your answers」，题号在学生练习页上）时，题号只能人工给出，**新出现这种练习要在里面加一行**。
   - `stem_checklist.py` —— 列出题面里被 OCR 弄坏的行（填空被吞、选项挤成一行、单词粘连），生成待人工核对的草稿，不写数据。
   - `verify_data.py` —— 数据体检：段首是否落在语音上、`beep` 是否在 `to` 之前且留白是静音、有没有词时间戳伸进留白、裁切框是否重叠或出页。`--compare` 会和 HEAD 里的版本对比。改完内容 JSON 跑一遍，问题数应为 0。
 - `tools/prepare/fixes-draft/` 是**待人工核对的草稿**（如 `stems.md`），不进 `fixes/`，不会被自动应用，也不进 `public/content/`。确认后的文字要人工写进 `tools/prepare/fixes/<content-id>.txt` 再重新导入。
@@ -39,13 +41,14 @@
 ## 数据
 
 - 内容：`public/content/<id>.json`（切点 + 原文 + 词级时间戳），`public/content/index.json` 是索引。
+- 每道题可能有 `covers`：**这道题覆盖的印刷题号数组**（如 `[1, 2, 3]`）。只有成组题的练习才有——一次答题留白覆盖好几道印刷题（印刷页写「answer Questions 1 and 2」）时，讲评页据此显示「第 1–3 题 / 共 7 题」，否则屏幕上的题号和学案上的对不上；没有这个字段的练习照旧显示「第 N 题」。解析见 `tools/prepare/lib_covers.py`。
 - 音频：`public/audio/<id>.mp3`，267 MB；站点启动时按文件缓存到 IndexedDB。
 - 原文/题目截图：`public/source/<id>.jpg`。
 - 不切音频文件，只存秒数；改切点只改 JSON。
 
 ## 浏览器侧
 
-- **`public/sw.js` 的 `DATA` 必须和 `src/lib/api.ts` 的 `CONTENT_CACHE` 同名同版本**（现在都是 `listening-data-v2`）。service worker 接管之前，页面读到的内容 JSON 由 `api.ts` 写进同一个桶；两边不一致，断网时就会读不到或读到旧的。
+- **`public/sw.js` 的 `DATA` 必须和 `src/lib/api.ts` 的 `CONTENT_CACHE` 同名同版本**（现在都是 `listening-data-v3`）。service worker 接管之前，页面读到的内容 JSON 由 `api.ts` 写进同一个桶；两边不一致，断网时就会读不到或读到旧的。
 - **改过 `public/content/*.json` 之后要把这个版本号提一级**（`sw.js` 的 `DATA_VERSION` + `api.ts` 的 `CONTENT_CACHE` 一起改）。不提版本的话，断网的机器会继续用旧桶里的 JSON；`sw.js` 的 `activate` 会把旧桶删掉。
 - 从 Netlify 页面跨域探测 `127.0.0.1` 受 Chrome「本地网络访问」策略影响，可能要用户允许一次；`素材导入` 页提供了「已经启动了，进入导入」兜底链接。
 - Netlify 免费函数请求体上限 ~6 MB，音频（10 MB）不能走函数；免费构建额度 300 分钟/月。
