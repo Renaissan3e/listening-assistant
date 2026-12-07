@@ -1,0 +1,105 @@
+import { useEffect, useState } from "react";
+import { loadIndex } from "./lib/api";
+import { useToday } from "./lib/today";
+import type { Summary } from "./types";
+import { LibraryPage } from "./pages/Library";
+import { TodayPage } from "./pages/Today";
+import { PracticePage } from "./pages/Practice";
+import { ReviewPage } from "./pages/Review";
+
+type Route =
+  | { name: "library" }
+  | { name: "today" }
+  | { name: "practice"; id: string }
+  | { name: "review"; id: string; q: number };
+
+function parseHash(): Route {
+  const raw = window.location.hash.replace(/^#\/?/, "");
+  const parts = raw.split("/").filter(Boolean);
+  if (parts[0] === "today") return { name: "today" };
+  if (parts[0] === "p" && parts[1]) {
+    const q = parts[2] === "q" ? Number(parts[3]) : 0;
+    if (q > 0) return { name: "review", id: parts[1], q };
+    return { name: "practice", id: parts[1] };
+  }
+  return { name: "library" };
+}
+
+export default function App() {
+  const [route, setRoute] = useState<Route>(parseHash);
+  const [items, setItems] = useState<Summary[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const today = useToday();
+
+  useEffect(() => {
+    const onHash = () => {
+      setRoute(parseHash());
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  useEffect(() => {
+    loadIndex()
+      .then(setItems)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  }, []);
+
+  const navigate = (hash: string) => {
+    if (window.location.hash === hash) return;
+    window.location.hash = hash;
+  };
+
+  const pick = items ?? [];
+  const isHome = route.name === "library";
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="topbar-inner">
+          {!isHome && (
+            <button className="btn ghost icon" onClick={() => navigate("#/")} aria-label="返回">
+              ←
+            </button>
+          )}
+          <button className="brand" onClick={() => navigate("#/")}>
+            听力讲评
+          </button>
+          <span className="spacer" />
+          <button
+            className={`btn${route.name === "today" ? " on" : ""}`}
+            onClick={() => navigate("#/today")}
+          >
+            今日清单{today.ids.length > 0 ? ` · ${today.ids.length}` : ""}
+          </button>
+        </div>
+      </header>
+
+      <main>
+        {route.name === "library" && (
+          <LibraryPage
+            items={items}
+            error={error}
+            today={today.ids}
+            onNavigate={navigate}
+            onAddToToday={today.add}
+          />
+        )}
+        {route.name === "today" && (
+          <TodayPage
+            items={pick}
+            today={today.ids}
+            onNavigate={navigate}
+            onRemove={today.remove}
+            onClear={today.clear}
+          />
+        )}
+        {route.name === "practice" && <PracticePage id={route.id} onNavigate={navigate} />}
+        {route.name === "review" && (
+          <ReviewPage id={route.id} q={route.q} onNavigate={navigate} />
+        )}
+      </main>
+    </div>
+  );
+}
