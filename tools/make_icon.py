@@ -19,9 +19,9 @@ PUBLIC = os.path.join(ROOT, "public")
 # 和 public/favicon.svg 里的数值一一对应（64×64 坐标系）
 UNIT = 64
 SS = 8  # 超采样倍数，缩小时边缘才不会毛
-NAVY = (28, 63, 94)
-CREAM = (244, 242, 236)
-AMBER = (242, 193, 78)
+BLUE = (37, 99, 235)
+WHITE = (255, 255, 255)
+
 
 BAND_R = 17
 BAND_W = 7
@@ -40,24 +40,24 @@ def _arc_points():
     return pts
 
 
-def draw_icon(size, radius=15):
+def draw_icon(size, radius=14):
     """radius=0 是给 iOS 主屏的：整张铺满，圆角交给系统自己切。"""
     s = size * SS / UNIT
     img = Image.new("RGBA", (size * SS, size * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     box = lambda x0, y0, x1, y1: [round(v * s) for v in (x0, y0, x1, y1)]
 
-    d.rounded_rectangle(box(0, 0, UNIT, UNIT), radius=radius * s, fill=NAVY)
+    d.rounded_rectangle(box(0, 0, UNIT, UNIT), radius=radius * s, fill=BLUE)
 
     pts = [(x * s, y * s) for x, y in _arc_points()]
     w = BAND_W * s
-    d.line(pts, fill=CREAM, width=round(w), joint="curve")
+    d.line(pts, fill=WHITE, width=round(w), joint="curve")
     for x, y in (pts[0], pts[-1]):
-        d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=CREAM)
+        d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=WHITE)
 
     for x0 in (8, UNIT - 8 - CUP_W):
         d.rounded_rectangle(box(x0, CUP_Y, x0 + CUP_W, CUP_Y + CUP_H),
-                            radius=CUP_W / 2 * s, fill=AMBER)
+                            radius=CUP_W / 2 * s, fill=WHITE)
 
     return img.resize((size, size), Image.LANCZOS)
 
@@ -112,8 +112,8 @@ def main():
         preview()
         return 0
 
-    targets = [("favicon-32.png", 32, 15), ("favicon-192.png", 192, 15),
-               ("favicon-512.png", 512, 15), ("apple-touch-icon.png", 180, 0)]
+    targets = [("favicon-32.png", 32, 14), ("favicon-192.png", 192, 14),
+               ("favicon-512.png", 512, 14), ("apple-touch-icon.png", 180, 0)]
     for name, size, radius in targets:
         draw_icon(size, radius).save(os.path.join(PUBLIC, name))
         print("%-22s %d×%d%s" % (name, size, size, "" if radius else "  （满幅）"))
