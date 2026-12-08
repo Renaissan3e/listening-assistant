@@ -860,13 +860,6 @@ main {
 
 /* --------------------------------------------------------------- pills */
 
-.stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0 22px;
-}
-
 .pill {
   display: inline-flex;
   align-items: center;
@@ -913,22 +906,29 @@ main {
 
 /* ------------------------------------------------------- practice page */
 
+/* 播放器和题号键并排：1920 上「播」和「跳题」在同一视线高度 */
+.practice-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-5);
+  align-items: start;
+}
+
 .player-card {
   display: flex;
   align-items: center;
-  gap: 28px;
-  padding: 28px;
-  margin-top: 4px;
+  gap: var(--sp-6);
+  padding: var(--sp-6);
 }
 
 .play-big {
   flex: 0 0 auto;
-  width: 92px;
-  height: 92px;
+  width: 96px;
+  height: 96px;
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   background: var(--primary);
   color: var(--on-primary);
   cursor: pointer;
@@ -960,30 +960,7 @@ main {
   line-height: var(--lh-body);
 }
 
-.practice-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 18px;
-  flex-wrap: wrap;
-}
-
-.practice-actions .wide {
-  width: auto;
-  margin-top: 0;
-  padding: 0 24px;
-}
-
 /* --------------------------------------------------------------- review */
-
-.aside-label {
-  margin-bottom: var(--sp-3);
-  white-space: nowrap;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
 
 /* 矮窗口（笔记本、一体机的浏览器带工具栏时）：收紧页头、题号键和操作条，
    让题号、两张卡片和播放键还是能同时站在屏幕上。 */
@@ -1338,24 +1315,6 @@ main {
 
 /* ---------------------------------------------------------- responsive */
 
-@media (max-width: 900px) {
-  .aside-label {
-    margin-bottom: 8px;
-  }
-
-  .prep-check {
-    grid-template-columns: 1fr;
-  }
-
-  .check-list {
-    max-height: 34vh;
-  }
-
-  .prep-row {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (max-width: 640px) {
   .topbar {
     width: calc(100% - 16px);
@@ -1375,12 +1334,6 @@ main {
     height: 34px;
     padding: 0 11px;
     font-size: 13px;
-  }
-
-  .qbtn {
-    width: 52px;
-    height: 52px;
-    font-size: 17px;
   }
 
   .player-card {
@@ -1472,22 +1425,15 @@ main {
 
 /* ---------------------------------------------------------- practice qstrip */
 
+/* 题号键从裸条变成卡片，和播放器同一行 */
 .qstrip {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 16px;
-  flex-wrap: wrap;
+  padding: var(--sp-4);
 }
 
-.qstrip-row {
+.qstrip__row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
-
-.practice-wrap .hint {
-  margin-top: 14px;
+  gap: var(--sp-2);
 }
 
 /* ------------------------------------------------------------- 模式切换 */
