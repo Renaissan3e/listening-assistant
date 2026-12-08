@@ -29,9 +29,41 @@
   --warn: #92400e;
   --warn-soft: #fef3c7;
 
+  --radius-xs: 6px;
   --radius-sm: 9px;
   --radius: 14px;
-  --radius-lg: 18px;
+  --radius-full: 999px;
+
+  /* 字号阶梯：6 级，取代原来散落的 15 个字号和 5 处 clamp */
+  --fs-xs: 0.75rem; /* 12px 眉标、pill、时间码 */
+  --fs-sm: 0.875rem; /* 14px 次要说明、卡片 meta、顶栏导航 */
+  --fs-md: 1rem; /* 16px 正文、按钮、输入 */
+  --fs-lg: 1.125rem; /* 18px 卡片标题、pane 标题 */
+  --fs-xl: 1.375rem; /* 22px 页面标题 */
+  --fs-2xl: 1.75rem; /* 28px 题号键上的数字 */
+
+  --lh-tight: 1.25;
+  --lh-snug: 1.4;
+  --lh-body: 1.6;
+  --lh-loose: 1.9; /* 只给衬线原文 */
+
+  /* 间距阶梯：4px 基数 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-14: 56px;
+
+  --hit: 44px; /* 触屏最小命中区 */
+  --frame-max: 1680px; /* 与 .topbar-inner 同值：标题和品牌名对齐 */
+  --frame-pad: 20px;
+  --topbar-h: 48px;
+  --col-list: 1180px; /* 备课室行、说明块 */
+  --col-form: 760px; /* 导入表单 */
 
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
   --shadow-md: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 26px -20px rgba(16, 24, 40, 0.35);
