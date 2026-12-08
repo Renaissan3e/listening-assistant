@@ -410,19 +410,31 @@ main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .qkey { flex: 0 0 auto; min-width: 56px; height: 56px; padding: 0 var(--sp-2); font-size: var(--fs-2xl); font-weight: 700; }
 ```
 理由：`overflow-x:auto + flex-wrap:nowrap` 让「题多」不再改变页头高度，pane 高度因此恒定；题号键 28px 数字是 3 米外唯一必须读清的东西。
-`.head-title` 的 h1 是**练习标题**（22px），题号由 `.qkey.active`（primary 底 + 28px 数字）表达。理由：审计指出层级倒置——整篇课文标题是 11.5px 的 `.kicker`、h1 却是计数器（Review.tsx:315–321）。现在 kicker 只放「教材 · 单元」，标题升为 h1；「第 N 题 / 共 M 题」不再需要文字，因为题号键已经高亮当前题。`covers` 的「第 1–3 题」信息保留在 `.qkey` 的 `aria-label` 和 `.pane-sheet .pane-title`（改成 `题目页（含答案）· 第 1–3 题`）里。
+`.head-title` 的 h1 是**练习标题**（22px），题号由 `.qkey.active`（primary 底 + 28px 数字）表达。理由：审计指出层级倒置——整篇课文标题是 11.5px 的 `.kicker`、h1 却是计数器（Review.tsx:315–321）。现在 kicker 只放「教材 · 单元」，标题升为 h1；「第 N 题 / 共 M 题」不再需要文字，因为题号键已经高亮当前题。`covers` 的「第 1–3 题」信息保留在 `.qkey` 的 `aria-label` 和 `.pane-sheet .pane-title`（改成 `题目页 · 含答案 · 第 1–3 题`）里。
 
 #### 3.6.3 两栏与收起条
 ```css
-.panes { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--sp-3); }
-.panes[data-sheet="off"] { grid-template-columns: 118px minmax(0, 1fr); }
-.panes[data-text="off"]  { grid-template-columns: minmax(0, 1fr) 118px; }
-.panes[data-sheet="off"][data-text="off"] { grid-template-columns: 118px 118px; justify-content: space-between; }
+.panes { flex: 1 1 auto; min-height: 0; display: flex; gap: var(--sp-3); }
+.pane-sheet { flex: 5 1 0; }
+.pane-text  { flex: 7 1 0; }
+.panes[data-sheet="off"] .pane-sheet,
+.panes[data-text="off"] .pane-text { flex-grow: 0; flex-basis: var(--rail); } /* 64px */
+.pane { transition: flex-grow 220ms ease, flex-basis 220ms ease; }
 ```
+**用 flex 而不是 grid**：grid 从 `5fr/7fr` 收到固定宽度是两种单位之间的跳变，`grid-template-columns` 没法和固定的窄边一起过渡，收放只能硬切。flex 下 `flex-grow` + `flex-basis` 一起过渡，栏宽是连着的，正文用 `opacity` 一起淡出。
+
+**收起条要能一眼看懂**（`.pane.is-off`）：
+- 64px 窄边，不是 118px：竖排一行字足够，多出来的 54px 全留给另一栏。
+- `.pane-head` 竖直居中（`flex:1; flex-direction:column; justify-content:center`），标题 `writing-mode: vertical-rl`、`--fs-sm`、`letter-spacing:.18em`、`--muted`，下面一枚 44px 圆形箭头键，指着它原来在的那一侧（左栏 `next`、右栏 `prev`）。
+- 收起时 `.pane-body` 必须 `flex:0 0 0; padding:0`，否则正文仍占位，栏头被挤到上半截，竖排标题落不到中线。
+- 整条 `.pane-head` 可点（`onClick` 只在 `is-off` 时挂上），鼠标下有 `--primary-soft` 底色；真正的可聚焦控件仍是那枚 44px 按钮。
+- ≤1100 叠放时收起条是**横的**：`height:56px`、`flex-direction:row`、标题转回横排、箭头 `rotate(90deg)` 指向下方（或上方）展开。竖排窄边只属于并排布局。
+
 **双收起反转的修法有两层**：
 1. **JS 层（主）**：把 `showSheet` / `showText` 两个 state 换成一个 `off: "none" | "sheet" | "text"`（Review.tsx:53–54），收起一栏时强制展开另一栏 → 双收起在状态上不可能发生。
-2. **CSS 层（防）**：`.panes.sheet-off` / `.panes.text-off` 同权重、后者胜（index.css:1656 / 1660），双收起时把原文栏压成 118px、空白页头占满宽度。改用 `data-*` 属性选择器并补上双收起的显式规则（上表最后一行）。
-**收起条要有标签**：`.pane.is-off .pane-title` 现在是 `display:none`（index.css:1733），收起后那条 118px 窄边只有「展开」两个字，老师不知道收的是哪一栏。改成 `display:block; writing-mode: vertical-rl; font-size: var(--fs-sm); color: var(--muted)`。`.pane.is-off .pane-toggle{ min-width: 88px; min-height: var(--hit) }`。
+2. **CSS 层（防）**：原 `.panes.sheet-off` / `.panes.text-off` 同权重、后者胜（index.css:1656 / 1660），双收起时会把原文栏压成窄边、空白页头占满宽度。改用 `data-*` 属性选择器，并留 `justify-content: space-between` 兜底。
+
+**竖排标题别用全角括号**：`题目页（含答案）` 在 `vertical-rl` 里括号会转成横的，看着像乱码；标签统一写成 `题目页 · 含答案`、`题目页 · 含答案 · 第 1–3 题`。
 
 #### 3.6.4 播放条（actionbar）
 ```css

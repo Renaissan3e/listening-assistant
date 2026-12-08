@@ -59,6 +59,7 @@
   --sp-14: 56px;
 
   --hit: 44px; /* 触屏最小命中区 */
+  --rail: 64px; /* 讲评页收起那一栏的窄边宽度 */
   --frame-max: 1680px; /* 与 .topbar-inner 同值：标题和品牌名对齐 */
   --frame-pad: 20px;
   --topbar-h: 48px;
@@ -1595,26 +1596,33 @@ html:has(.frame--page)::-webkit-scrollbar {
 /* ------------------------------------------------- 讲评：左右两栏同屏 */
 
 /* 左边题目页、右边原文，两栏一起吃掉中间的高度；各自在栏内滚动，
-   所以整页不用滑。收起一栏时它收成一条窄边，另一栏接管全部宽度。 */
+   所以整页不用滑。收起一栏时它收成一条窄边，另一栏接管全部宽度。
+   用 flex 而不是 grid：grid 的 5fr/7fr → 64px 混合单位没法过渡，
+   收放的动画就没了。 */
 .panes {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  display: flex;
   gap: var(--sp-3);
   flex: 1 1 auto;
   min-height: 0;
 }
 
-.panes[data-sheet="off"] {
-  grid-template-columns: 118px minmax(0, 1fr);
+.pane-sheet,
+.pane-text {
+  flex: 5 1 0;
 }
 
-.panes[data-text="off"] {
-  grid-template-columns: minmax(0, 1fr) 118px;
+.pane-text {
+  flex-grow: 7;
+}
+
+.panes[data-sheet="off"] .pane-sheet,
+.panes[data-text="off"] .pane-text {
+  flex-grow: 0;
+  flex-basis: var(--rail);
 }
 
 /* 双收起在 JS 层已经不可能发生；这条是 CSS 层的兜底 */
 .panes[data-sheet="off"][data-text="off"] {
-  grid-template-columns: 118px 118px;
   justify-content: space-between;
 }
 
@@ -1624,6 +1632,9 @@ html:has(.frame--page)::-webkit-scrollbar {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  transition:
+    flex-grow 220ms ease,
+    flex-basis 220ms ease;
 }
 
 .pane-head {
@@ -1675,24 +1686,35 @@ html:has(.frame--page)::-webkit-scrollbar {
   background: var(--primary-soft);
 }
 
-/* 收起的那一栏：118px 窄边，竖排标签告诉老师收的是哪一栏 */
+/* 收起的那一栏：64px 竖排窄边。整条都能点，标题居中竖排，
+   下面一枚箭头指回它原来在的那一侧。 */
 .pane.is-off {
-  justify-content: flex-start;
+  justify-content: stretch;
 }
 
 .pane.is-off .pane-head {
   flex: 1;
   flex-direction: column;
-  justify-content: flex-start;
+  justify-content: center;
+  align-items: center;
   gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-2);
+  padding: var(--sp-4) 0;
   border-bottom: 0;
+  border-radius: inherit;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.pane.is-off .pane-head:hover {
+  background: var(--primary-soft);
 }
 
 .pane.is-off .pane-title {
   display: block;
   writing-mode: vertical-rl;
   font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.18em;
   color: var(--muted);
 }
 
@@ -1700,9 +1722,25 @@ html:has(.frame--page)::-webkit-scrollbar {
   display: none;
 }
 
+/* 收起时正文不占位：否则栏头挤在上半截，竖排标题落不到中线 */
+.pane.is-off .pane-body {
+  flex: 0 0 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .pane.is-off .pane-toggle {
   margin: 0;
-  min-width: 88px;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
 }
 
 .pane-body {
@@ -1710,6 +1748,7 @@ html:has(.frame--page)::-webkit-scrollbar {
   min-height: 0;
   overflow: auto;
   padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  transition: opacity 160ms ease;
 }
 
 .question-body {
@@ -1727,6 +1766,12 @@ html:has(.frame--page)::-webkit-scrollbar {
 
   .pane {
     flex: 1 1 0;
+  }
+
+  /* 竖着的窄边只管并排布局：叠放时收起条是横的，高度由 .pane.is-off 定 */
+  .panes[data-sheet="off"] .pane-sheet,
+  .panes[data-text="off"] .pane-text {
+    flex-basis: auto;
   }
 
   .pane.is-off {
@@ -1747,12 +1792,18 @@ html:has(.frame--page)::-webkit-scrollbar {
 
   .pane.is-off .pane-title {
     writing-mode: horizontal-tb;
+    letter-spacing: 0;
     color: var(--fg);
   }
 
   .pane.is-off .pane-toggle {
-    min-width: 0;
+    min-width: 44px;
     min-height: 44px;
+  }
+
+  /* 上下叠放时展开方向是竖直的：左右箭头转成上下 */
+  .pane.is-off .pane-toggle svg {
+    transform: rotate(90deg);
   }
 
   /* 窄屏上练习页的内容比一屏高：让中间那块自己滚，别裁掉题号键 */

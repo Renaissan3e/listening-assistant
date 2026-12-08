@@ -313,11 +313,12 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
         : "播放";
 
   const whole = isWholePassage(content.questions);
+  // 用「·」而不是括号：收起的窄栏里竖排标题会把全角括号转成横的，很难看
   const sheetLabel = whole
-    ? "题目页（含答案）· 整篇"
+    ? "题目页 · 含答案 · 整篇"
     : question.covers && question.covers.length > 1
-      ? `题目页（含答案）· ${questionLabel(question)}`
-      : "题目页（含答案）";
+      ? `题目页 · 含答案 · ${questionLabel(question)}`
+      : "题目页 · 含答案";
   const headLabel = whole ? "整篇访谈" : questionLabel(question);
 
   return (
@@ -352,25 +353,28 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
       >
         {content.sheet ? (
           <section className={`card pane pane-sheet${off === "sheet" ? " is-off" : ""}`}>
-            <header className="pane-head">
+            <header className="pane-head" onClick={off === "sheet" ? toggleSheet : undefined}>
               <span className="pane-title">{sheetLabel}</span>
               <button
                 className="pane-toggle"
-                onClick={toggleSheet}
+                onClick={(event) => {
+                  // 栏头整条也能点，别让冒泡把这次点击再翻回去
+                  event.stopPropagation();
+                  toggleSheet();
+                }}
                 aria-expanded={off !== "sheet"}
+                aria-label={off === "sheet" ? `展开${sheetLabel}` : "收起题目页"}
               >
-                {off === "sheet" ? "展开" : "收起"}
+                {off === "sheet" ? <Icon name="next" size={20} /> : "收起"}
               </button>
             </header>
-            {off !== "sheet" && (
-              <div className="pane-body">
-                <img
-                  className="shot"
-                  src={new URL(content.sheet.image, document.baseURI).href}
-                  alt="练习册题目页，答案已标出"
-                />
-              </div>
-            )}
+            <div className="pane-body">
+              <img
+                className="shot"
+                src={new URL(content.sheet.image, document.baseURI).href}
+                alt="练习册题目页，答案已标出"
+              />
+            </div>
           </section>
         ) : (
           showQuestionCard && (
@@ -400,7 +404,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
         )}
 
         <section className={`card pane pane-text${off === "text" ? " is-off" : ""}`}>
-          <header className="pane-head">
+          <header className="pane-head" onClick={off === "text" ? toggleText : undefined}>
             <span className="pane-title">听力原文</span>
             {off !== "text" && shot && (
               <div className="zoom-ctl" role="group" aria-label="原文大小">
@@ -419,38 +423,40 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
             )}
             <button
               className="pane-toggle"
-              onClick={toggleText}
+              onClick={(event) => {
+                event.stopPropagation();
+                toggleText();
+              }}
               aria-expanded={off !== "text"}
+              aria-label={off === "text" ? "展开听力原文" : "收起听力原文"}
             >
-              {off === "text" ? "展开" : "收起"}
+              {off === "text" ? <Icon name="prev" size={20} /> : "收起"}
             </button>
           </header>
 
-          {off !== "text" ? (
-            shot ? (
-              <div className="pane-body" ref={bodyRef}>
-                <svg
-                  className="shot"
-                  ref={svgRef}
-                  style={{ width: `${zoom * 100}%` }}
-                  viewBox={`0 ${shot.top} ${shot.width} ${shot.bottom - shot.top}`}
-                  preserveAspectRatio="xMidYMin meet"
-                  role="img"
-                  aria-label="听力原文截图"
-                >
-                  <image
-                    href={new URL(shot.image, document.baseURI).href}
-                    width={shot.width}
-                    height={shot.height}
-                  />
-                </svg>
-              </div>
-            ) : (
-              <div className="pane-body">
-                <p className="hint">这条练习没有原文区域。</p>
-              </div>
-            )
-          ) : null}
+          {shot ? (
+            <div className="pane-body" ref={bodyRef}>
+              <svg
+                className="shot"
+                ref={svgRef}
+                style={{ width: `${zoom * 100}%` }}
+                viewBox={`0 ${shot.top} ${shot.width} ${shot.bottom - shot.top}`}
+                preserveAspectRatio="xMidYMin meet"
+                role="img"
+                aria-label="听力原文截图"
+              >
+                <image
+                  href={new URL(shot.image, document.baseURI).href}
+                  width={shot.width}
+                  height={shot.height}
+                />
+              </svg>
+            </div>
+          ) : (
+            <div className="pane-body">
+              <p className="hint">这条练习没有原文区域。</p>
+            </div>
+          )}
         </section>
       </div>
 
