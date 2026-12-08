@@ -36,6 +36,13 @@ export function LibraryPage({ items, error, today, onNavigate, onAddToToday, onR
             {items ? ` 共 ${items.length} 条。` : ""}
           </p>
         </div>
+        {today.length > 0 && (
+          <div className="head-actions">
+            <button className="btn ghost" onClick={() => onNavigate("#/today")}>
+              去备课室 · {today.length} 条
+            </button>
+          </div>
+        )}
       </header>
 
       {error && (
@@ -48,7 +55,24 @@ export function LibraryPage({ items, error, today, onNavigate, onAddToToday, onR
           </div>
         </div>
       )}
-      {!items && !error && <div className="card notice">正在读取内容…</div>}
+
+      {!items && !error && (
+        <div className="skeleton-grid">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div className="skeleton skeleton-card" key={i} />
+          ))}
+        </div>
+      )}
+
+      {items && items.length === 0 && (
+        <div className="card empty">
+          <b>素材库里还没有练习</b>
+          <p>导入一条练习需要它的 mp3 和一张原文截图。</p>
+          <button className="btn primary" onClick={() => onNavigate("#/prep")}>
+            去素材导入
+          </button>
+        </div>
+      )}
 
       {books.map(([book, units]) => (
         <section className="book" key={book}>
@@ -61,28 +85,26 @@ export function LibraryPage({ items, error, today, onNavigate, onAddToToday, onR
                   const inPlanned = today.includes(item.id);
                   return (
                     <article className="card practice-card" key={item.id}>
-                      <button
-                        className={`card-add${inPlanned ? " on" : ""}`}
-                        onClick={() => onAddToToday(item.id)}
-                        disabled={inPlanned}
-                        aria-label={inPlanned ? "已在备课室" : "加入备课室"}
-                      >
-                        <span className="tip">{inPlanned ? "已在备课室" : "加入备课室"}</span>
-                        <Icon name={inPlanned ? "check" : "plus"} size={14} />
-                      </button>
                       <h3>{item.title}</h3>
+                      <div className="card-meta">
+                        {item.questionCount} 题 · {formatTime(item.duration)}
+                      </div>
                       <div className="pc-row">
-                        <span className="card-meta">
-                          {item.questionCount} 题 · {formatTime(item.duration)}
-                        </span>
-                        <div className="card-actions">
-                          <button className="btn primary" onClick={() => onNavigate(`#/p/${item.id}`)}>
-                            播放
-                          </button>
-                          <button className="btn" onClick={() => onNavigate(`#/p/${item.id}/q/1`)}>
-                            讲评
-                          </button>
-                        </div>
+                        <button
+                          className={`btn btn--add${inPlanned ? " is-in" : ""}`}
+                          onClick={() => onAddToToday(item.id)}
+                          disabled={inPlanned}
+                        >
+                          <Icon name={inPlanned ? "check" : "plus"} size={16} />
+                          {inPlanned ? "已在备课室" : "加入备课室"}
+                        </button>
+                        <span className="spacer" />
+                        <button className="btn primary" onClick={() => onNavigate(`#/p/${item.id}`)}>
+                          播放
+                        </button>
+                        <button className="btn" onClick={() => onNavigate(`#/p/${item.id}/q/1`)}>
+                          讲评
+                        </button>
                       </div>
                     </article>
                   );
