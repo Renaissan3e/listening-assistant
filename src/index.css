@@ -138,6 +138,23 @@ button {
   }
 }
 
+/* 换页面 / 换模式时淡入一下，别让整屏内容突然跳出来 */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page-enter {
+  animation: page-in 200ms var(--ease);
+}
+
+
 .app {
   min-height: 100dvh;
   display: flex;
@@ -175,6 +192,13 @@ button {
   letter-spacing: 0;
   cursor: pointer;
   color: var(--primary);
+}
+
+/* 主导航和 练习/答案/讲评 之间的一道细线：两组开关，位置固定 */
+.topbar-div {
+  width: 1px;
+  height: 22px;
+  background: var(--line);
 }
 
 
@@ -700,19 +724,13 @@ button {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  /* Fixed, not min-height: the transcript has to be the thing that scrolls, so
-     the question grid, the controls and the passage all stay on one screen.
-     The min-height must never exceed the viewport: on a short window (a laptop
-     with a toolbar, a panel capture) a 620px floor made the document 67px taller
-     than the screen, and the sticky topbar then slid over the breadcrumb, the
-     title and the question grid. */
-  height: calc(100dvh - 76px);
+  /* 顶栏现在是 48px 的整条白底（不再是悬浮药丸），这里只留它和一点点边距。
+     整页不滚：中间那块滚动，播放条永远在屏幕底部看得见——教室一体机是
+     触屏，没人会为了够到播放键去翻页。 */
+  height: calc(100dvh - 48px);
   min-height: 0;
-  padding: 16px 20px 12px;
-  /* Never let the document scroll (that is what let the topbar cover the
-     header); if a very short window still cannot fit the column, the column
-     scrolls inside itself instead. */
-  overflow: hidden auto;
+  padding: 14px 20px 12px;
+  overflow: hidden;
 }
 
 .review-head {
@@ -747,10 +765,13 @@ button {
 .review {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  /* Never squeeze the transcript below its own minimum: a short window scrolls
-     the column instead, rather than the card painting over the controls. */
-  min-height: min-content;
+  flex: 1 1 auto;
+  /* 中间这块自己滚，播放条留在底部不动 */
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* 滚到底时给个呼吸位，别让最后一行贴着播放条 */
+  padding-bottom: 2px;
 }
 
 .transcript-card {
@@ -924,9 +945,9 @@ button.word:not(.now):hover {
 
 /* ------------------------------------------------------------ transport */
 
-/* Not sticky: it is the last child of a flex column, so it can never sit on
-   top of the transcript. */
+/* 播放条钉在这一列的底部：上面的内容再长，它也不会被挤出屏幕。 */
 .transport {
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -972,6 +993,57 @@ button.word:not(.now):hover {
   margin: 0;
   font-size: 12.5px;
   text-align: center;
+}
+
+/* 矮窗口（笔记本、一体机的浏览器带工具栏时）：把页头和播放条各收一点，
+   让题号、两张卡片和播放键还是能同时站在屏幕上。 */
+@media (max-height: 720px) {
+  .review-wrap {
+    padding: 10px 14px 10px;
+    gap: 8px;
+  }
+
+  .review-head {
+    gap: 6px 14px;
+  }
+
+  .review-head .title.small {
+    font-size: 20px;
+  }
+
+  .qbtn {
+    width: 54px;
+    height: 44px;
+    font-size: 17px;
+  }
+
+  .question-card {
+    padding: 10px 18px 12px;
+  }
+
+  .shot-card {
+    min-height: 120px;
+  }
+
+  .transport {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+
+  .transport-actions .btn {
+    min-height: 48px;
+    padding: 0 16px;
+    font-size: 15px;
+  }
+
+  .transport-actions .play-main {
+    min-width: 140px;
+    font-size: 16px;
+  }
+
+  .transport-hint {
+    display: none;
+  }
 }
 
 /* ------------------------------------------------------------- progress */
@@ -1456,12 +1528,22 @@ button.word:not(.now):hover {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  flex: 1;
-  /* A short window squeezes the printed page down to a sliver. Never let the
-     card get shorter than this: header + the "where are we now" strip + two
-     printed lines. The column scrolls instead. Kept under what 768×1024 has to
-     spare, so that window keeps its layout. */
-  min-height: 280px;
+  /* 两张卡片一起分享中间的高度：题目页和原文同屏看到，各自在卡内滚动。
+     窗口太矮时外面那一列再滚；播放条在滚动区外面，永远看得见。 */
+  flex: 1 1 0;
+  min-height: 160px;
+}
+
+/* 收起 = 整条收起来，只留标题条。min-height/flex 都是给展开态留的，
+   不在这里清掉的话卡片会剩一块 280px 的空壳。 */
+.shot-card.collapsed {
+  flex: 0 0 auto;
+  min-height: 0;
+  box-shadow: none;
+}
+
+.shot-card.collapsed .shot-head-row {
+  border-bottom: 0;
 }
 
 .shot-head-row {
@@ -1616,8 +1698,7 @@ button.word:not(.now):hover {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  /* The printed page is as tall as it is; it must never push the panel taller,
-     only scroll inside it. */
+  /* 印刷页有多高就多高，但只在自己的卡片里滚，不把整列撑高。 */
   contain: size;
 }
 
@@ -1675,13 +1756,13 @@ button.word:not(.now):hover {
 }
 
 .mode-btn {
-  height: 32px;
-  padding: 0 12px;
+  height: 36px;
+  padding: 0 14px;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 400;
   cursor: pointer;
   white-space: nowrap;

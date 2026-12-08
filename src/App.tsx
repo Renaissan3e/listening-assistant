@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { loadIndex } from "./lib/api";
 import { useToday } from "./lib/today";
+import { ModeSwitch } from "./components/ModeSwitch";
 import type { Summary } from "./types";
 import { LibraryPage } from "./pages/Library";
 import { TodayPage } from "./pages/Today";
@@ -68,6 +69,16 @@ export default function App() {
   const atToday = route.name === "today";
   const atPrep = route.name === "prep";
 
+  // 练习 / 答案 / 讲评 是同一条内容的三个模式：开关放在顶栏里，
+  // 三个页面都在同一个位置，切来切去不会跳。
+  const mode =
+    route.name === "practice" || route.name === "answers" || route.name === "review"
+      ? { id: (route as { id: string }).id, mode: route.name, q: route.name === "review" ? route.q : 1 }
+      : null;
+
+  // 只在换内容时重新挂载（换题号不重挂），用来做过渡动画。
+  const pageKey = route.name + ("id" in route ? `:${route.id}` : "");
+
   return (
     <div className="app">
       <header className="topbar">
@@ -91,6 +102,13 @@ export default function App() {
             </button>
           </nav>
 
+          {mode && (
+            <>
+              <span className="topbar-div" aria-hidden="true" />
+              <ModeSwitch id={mode.id} mode={mode.mode} q={mode.q} />
+            </>
+          )}
+
           <span className="spacer" />
 
           {!atLibrary && (
@@ -101,7 +119,7 @@ export default function App() {
         </div>
       </header>
 
-      <main>
+      <main className="page-enter" key={pageKey}>
         {route.name === "library" && (
           <LibraryPage
             items={items}

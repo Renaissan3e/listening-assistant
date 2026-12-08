@@ -7,7 +7,6 @@ import { usePlayer } from "../lib/usePlayer";
 import { audioNotice } from "../lib/audioNotice";
 import { Progress } from "../components/Progress";
 import { Icon } from "../components/Icon";
-import { ModeSwitch } from "../components/ModeSwitch";
 
 type Props = {
   id: string;
@@ -123,7 +122,6 @@ export function PracticePage({ id, onNavigate }: Props) {
           <h1 className="title">{content.title}</h1>
           <p className="sub">{content.subtitle}</p>
         </div>
-        <ModeSwitch id={id} mode="practice" />
       </header>
 
       <div className="stats">
@@ -195,7 +193,7 @@ export function PracticePage({ id, onNavigate }: Props) {
         </button>
       </div>
 
-      <p className="hint">空格暂停 / 继续。讲评模式播到提示音就停，不会等 8 秒留白。</p>
+      <p className="hint">点大圆键开始 / 暂停。讲评模式播到提示音就停，不会等 8 秒留白。</p>
     </div>
   );
 }

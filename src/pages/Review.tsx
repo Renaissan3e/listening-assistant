@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Progress } from "../components/Progress";
 import { Icon } from "../components/Icon";
-import { ModeSwitch } from "../components/ModeSwitch";
 import { audioUrl, formatTime, loadIndex } from "../lib/api";
 import { useCachedAudio } from "../lib/useCachedAudio";
 import { useContent } from "../lib/useContent";
@@ -362,7 +361,6 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
         </div>
 
         <div className="review-head-actions">
-          <ModeSwitch id={id} mode="review" q={question.no} />
           <CacheBadge audio={audio} fatal={fatal} />
           {nextItem && (
             <button
@@ -547,7 +545,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
         </div>
 
         <p className="hint transport-hint">
-          播到提示音就停。点题号或按 ← → / 数字键定位，空格开始或暂停。
+          播到提示音就停。点题号切题，点「播放」或「重播」开始。
         </p>
       </div>
     </div>
