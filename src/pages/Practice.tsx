@@ -228,7 +228,11 @@ export function PracticePage({ id, onNavigate }: Props) {
           </div>
         )}
 
-        {blocked && <div className="actionbar__note">不能播放：{blockedWhy}</div>}
+        {blocked && (
+          <div className={fatal ? "actionbar__note bad" : "actionbar__note"}>
+            不能播放：{blockedWhy}
+          </div>
+        )}
       </div>
     </div>
   );

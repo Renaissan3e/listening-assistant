@@ -345,7 +345,7 @@ function PublishPanel({
       <h2 className="book-title">发布到线上</h2>
       <p>
         {count > 0
-          ? `发布会把上面列出的 ${count} 条新素材（音频 mp3、内容 JSON、原文截图）提交到仓库的 `
+          ? `发布会把上面列出的 ${count} 条新素材（音频 mp3、内容 JSON、原文截图），以及仓库里其它未提交的改动，一起提交到仓库的 `
           : "发布会把本机上尚未提交的改动（音频 mp3、内容 JSON、原文截图、校对稿）提交到仓库的 "}
         <code>main</code> 分支，GitHub Actions 约 2 分钟构建后线上生效。
         线上站点是公开的，教材音频可以被任何人下载。

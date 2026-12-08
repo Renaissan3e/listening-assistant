@@ -52,7 +52,11 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   const audio = useCachedAudio(content ? audioUrl(content.audio) : null);
   const player = usePlayer(audio.url);
   const { time, playing, error: playError, fatal, toggle, play, pause, seek } = player;
-  const [off, setOff] = useState<Off>("none");
+  // Phones stack the two panes, where showing both leaves each one ~100px tall.
+  // Start with the transcript folded there; the strip keeps an "展开" key.
+  const [off, setOff] = useState<Off>(() =>
+    window.matchMedia("(max-width: 640px)").matches ? "text" : "none",
+  );
   const [zoom, setZoom] = useState(1);
   const nextItem = useNextItem(id);
 
@@ -255,7 +259,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
             <div className="skeleton" style={{ width: "260px", height: "26px", marginTop: "8px" }} />
           </div>
           <div className="head-grid">
-            {Array.from({ length: 8 }, (_, i) => (
+            {Array.from({ length: content?.questions.length ?? 8 }, (_, i) => (
               <div className="skeleton" key={i} style={{ width: "56px", height: "56px" }} />
             ))}
           </div>
@@ -510,7 +514,11 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
           </div>
         )}
 
-        {blocked && <div className="actionbar__note">不能播放：{blockedWhy}</div>}
+        {blocked && (
+          <div className={fatal ? "actionbar__note bad" : "actionbar__note"}>
+            不能播放：{blockedWhy}
+          </div>
+        )}
       </div>
     </div>
   );

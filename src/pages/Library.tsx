@@ -33,7 +33,7 @@ export function LibraryPage({ items, error, today, onNavigate, onAddToToday, onR
           <h1>素材库</h1>
           <p>
             按教材和章节分层。挑好练习去「备课室」排今天的顺序。
-            {items ? ` 共 ${items.length} 条。` : ""}
+            {items && items.length > 0 ? ` 共 ${items.length} 条。` : ""}
           </p>
         </div>
         {today.length > 0 && (
