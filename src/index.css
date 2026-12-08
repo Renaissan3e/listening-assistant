@@ -1,46 +1,47 @@
 /* ==========================================================================
    听力助手 · design tokens
-   Swiss/editorial: warm paper, ink, one navy for action, amber as the marker.
+   Same language as daka-statistics: blue action colour, slate greys, white
+   cards on a cool page background, one green/amber/red set for state.
    ========================================================================== */
 
 :root {
-  --bg: #f4f2ec;
+  --bg: #f1f4f9;
   --surface: #ffffff;
-  --surface-2: #ece9e1;
-  --surface-3: #e4e0d6;
-  --fg: #17181c;
-  --muted: #5f6673;
-  --line: #e2ded4;
-  --line-strong: #cfc9bc;
+  --surface-2: #f1f5f9;
+  --surface-3: #e5e9f0;
+  --fg: #1f2937;
+  --muted: #667085;
+  --line: #e5e9f0;
+  --line-strong: #cfd8e3;
 
-  --primary: #1c3f5e;
-  --primary-hover: #16334d;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
   --on-primary: #ffffff;
-  --primary-soft: #e7eef4;
+  --primary-soft: #eef4ff;
 
-  --highlight: #f2c14e;
+  --highlight: #fbbf24;
   --on-highlight: #241a00;
 
-  --ok: #147d5a;
-  --ok-soft: #e3f3ec;
-  --bad: #b42318;
-  --bad-soft: #fbe9e7;
-  --warn: #7a4b00;
-  --warn-soft: #fdf3dc;
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --bad: #b91c1c;
+  --bad-soft: #fee2e2;
+  --warn: #92400e;
+  --warn-soft: #fef3c7;
 
-  --radius-sm: 10px;
+  --radius-sm: 9px;
   --radius: 14px;
-  --radius-lg: 20px;
+  --radius-lg: 18px;
 
-  --shadow-sm: 0 1px 2px rgba(20, 22, 26, 0.06);
-  --shadow-md: 0 10px 30px -18px rgba(20, 22, 26, 0.35);
-  --shadow-lg: 0 24px 60px -30px rgba(20, 22, 26, 0.45);
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 26px -20px rgba(16, 24, 40, 0.35);
+  --shadow-lg: 0 24px 60px -30px rgba(16, 24, 40, 0.45);
 
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
   --dur: 160ms;
 
-  --font-sans: "Inter", "Noto Sans SC", system-ui, -apple-system, "Segoe UI",
-    "Microsoft YaHei", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", system-ui, sans-serif;
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
     "Songti SC", serif;
   --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Noto Sans Mono", monospace;
@@ -52,30 +53,30 @@
    classroom, and the printed screenshot always sits on white anyway. */
 @media (prefers-color-scheme: dark) {
   :root:not(:has(.force-light)) {
-    --bg: #0d0f12;
-    --surface: #15181d;
-    --surface-2: #1c2027;
-    --surface-3: #242932;
-    --fg: #eceef1;
-    --muted: #9aa2ae;
-    --line: #262b33;
-    --line-strong: #39404a;
+    --bg: #0f1623;
+    --surface: #16202f;
+    --surface-2: #1c2739;
+    --surface-3: #243149;
+    --fg: #e8edf5;
+    --muted: #94a3b8;
+    --line: #243149;
+    --line-strong: #33445f;
 
-    --primary: #8fb6dd;
-    --primary-hover: #a8c8ea;
-    --on-primary: #0b1016;
-    --primary-soft: #1b2938;
+    --primary: #60a5fa;
+    --primary-hover: #93c5fd;
+    --on-primary: #0b1220;
+    --primary-soft: #1b2a44;
 
-    --highlight: #e3b34a;
+    --highlight: #fbbf24;
     --on-highlight: #1a1300;
 
-    --ok: #58c99b;
-    --ok-soft: #12261e;
-    --bad: #f08a80;
-    --bad-soft: #2a1515;
+    --ok: #4ade80;
+    --ok-soft: #14301f;
+    --bad: #f87171;
+    --bad-soft: #341a1c;
 
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow-md: 0 10px 30px -18px rgba(0, 0, 0, 0.6);
+    --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 26px -20px rgba(0, 0, 0, 0.7);
     --shadow-lg: 0 24px 60px -30px rgba(0, 0, 0, 0.8);
 
     color-scheme: dark;
@@ -147,70 +148,64 @@ button {
 
 .topbar {
   position: sticky;
-  top: 10px;
+  top: 0;
   z-index: 30;
-  width: calc(100% - 24px);
-  max-width: 1180px;
-  margin: 10px auto 0;
-  padding: 5px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(16px) saturate(1.2);
-  box-shadow: var(--shadow-md);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: saturate(180%) blur(8px);
+  border-bottom: 1px solid var(--line);
 }
 
 .topbar-inner {
-  height: 50px;
+  max-width: 1680px;
+  margin: 0 auto;
+  height: 48px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 6px 0 16px;
+  gap: 14px;
+  padding: 0 20px;
 }
 
 .brand {
   border: 0;
   background: none;
-  padding: 4px 2px;
+  padding: 4px 0;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   cursor: pointer;
-  color: var(--fg);
+  color: var(--primary);
 }
 
 
 .seg {
   display: flex;
   gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--surface-2);
 }
 
 .seg-btn {
-  height: 36px;
-  padding: 0 15px;
+  height: 32px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
   color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 400;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 
 .seg-btn:hover {
-  color: var(--fg);
+  background: var(--surface-2);
+  color: var(--primary);
 }
 
 .seg-btn.on {
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: var(--shadow-sm);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
 }
 
 .seg-btn.accent {
@@ -232,7 +227,7 @@ button {
   width: 100%;
   max-width: 1180px;
   margin: 0 auto;
-  padding: 34px 20px 56px;
+  padding: 22px 20px 56px;
 }
 
 /* 讲评 / 练习 use the whole panel: a 1920 board should not waste 40% of its
@@ -246,11 +241,11 @@ button {
 }
 
 .page-head h1 {
-  margin: 0 0 8px;
-  font-size: clamp(28px, 2.6vw, 38px);
+  margin: 0 0 6px;
+  font-size: clamp(22px, 2vw, 26px);
   font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  letter-spacing: 0.2px;
+  line-height: 1.3;
 }
 
 .page-head p {
@@ -267,16 +262,15 @@ button {
 }
 
 .title {
-  margin: 8px 0;
-  font-size: clamp(32px, 3.4vw, 44px);
+  margin: 6px 0;
+  font-size: clamp(24px, 2.4vw, 30px);
   font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.08;
+  letter-spacing: 0.2px;
+  line-height: 1.25;
 }
 
 .title.small {
-  font-size: clamp(22px, 2.2vw, 28px);
-  letter-spacing: -0.02em;
+  font-size: clamp(20px, 1.8vw, 24px);
 }
 
 .sub {
@@ -305,6 +299,7 @@ button {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
 }
 
 .notice {
@@ -344,10 +339,22 @@ button {
 }
 
 .book-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0 0 2px;
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.2px;
+}
+
+.book-title::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 17px;
+  border-radius: 2px;
+  background: var(--primary);
 }
 
 .unit {
@@ -355,11 +362,10 @@ button {
 }
 
 .unit-title {
-  margin-bottom: 10px;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   color: var(--muted);
 }
 
@@ -591,10 +597,10 @@ button {
 .pill {
   display: inline-flex;
   align-items: center;
-  min-height: 29px;
-  padding: 0 11px;
+  min-height: 26px;
+  padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 7px;
   background: transparent;
   color: var(--muted);
   font-size: 12.5px;
@@ -1495,12 +1501,22 @@ button.word:not(.now):hover {
 }
 
 .shot-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
+  color: var(--fg);
+}
+
+.shot-title::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--primary);
 }
 
 .shot-toggle {
@@ -1656,32 +1672,31 @@ button.word:not(.now):hover {
 .mode-switch {
   display: inline-flex;
   gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--surface-2);
 }
 
 .mode-btn {
   height: 32px;
-  padding: 0 14px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
   color: var(--muted);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 400;
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 
 .mode-btn:hover {
-  color: var(--fg);
+  background: var(--surface-2);
+  color: var(--primary);
 }
 
 .mode-btn.on {
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: var(--shadow-sm);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
 }
 
 .sheet-view {
