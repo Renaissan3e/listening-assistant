@@ -8,10 +8,8 @@ import { usePlayer } from "../lib/usePlayer";
 import { useToday } from "../lib/today";
 import { useShotFollow } from "../lib/shotRows";
 import { gridLabel, isWholePassage, printedTotal, questionLabel } from "../lib/covers";
-import { audioNotice } from "../lib/audioNotice";
 import { lineText } from "../lib/lines";
 import type { Summary } from "../types";
-import { CacheBadge } from "./Practice";
 
 type Props = {
   id: string;
@@ -26,15 +24,6 @@ type Store = Record<string, Saved>;
 
 const SAVE_KEY = "listening.review.v1";
 
-// Below this width the printed page fits the screen at about 11 px, which is too
-// small to read from the back of a classroom. Narrow screens open at 1.5×; the
-// teacher can still switch back to 适应宽度.
-const NARROW_QUERY = "(max-width: 1099px)";
-
-function defaultZoom(): number {
-  if (typeof window === "undefined" || !window.matchMedia) return 1;
-  return window.matchMedia(NARROW_QUERY).matches ? 1.5 : 1;
-}
 
 function readStore(): Store {
   try {
@@ -63,8 +52,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   const { time, playing, error: playError, fatal, toggle, play, pause, seek } = player;
   const [showText, setShowText] = useState(true);
   const [showSheet, setShowSheet] = useState(true);
-  const [zoom, setZoom] = useState(defaultZoom);
-  const [zoomChosen, setZoomChosen] = useState(false);
+  const [zoom, setZoom] = useState(1);
   const [items, setItems] = useState<Summary[] | null>(null);
   const today = useToday();
 
@@ -121,16 +109,6 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     },
     [id, locate, onNavigate, question, total],
   );
-
-  useEffect(() => {
-    if (zoomChosen) return;
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const narrow = window.matchMedia(NARROW_QUERY);
-    const apply = () => setZoom(narrow.matches ? 1.5 : 1);
-    apply();
-    narrow.addEventListener("change", apply);
-    return () => narrow.removeEventListener("change", apply);
-  }, [zoomChosen]);
 
   // ── resume after a reload or a crash ──────────────────────────────────────
   const restoreRef = useRef<number | null>(null);
@@ -321,7 +299,6 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
         ? "再播一遍"
         : "播放";
 
-  const notice = audioNotice(audio, playError);
 
   // A pause that covers several printed questions is labelled with the printed
   // numbers, so the count on screen is the count on the student's page.
@@ -344,209 +321,182 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
           </h1>
         </div>
 
-        <div className="review-head-q">
-          <div className="aside-label">题号</div>
-          <div className="qgrid">
-            {content.questions.map((item) => (
-              <button
-                key={item.no}
-                className={`qbtn${item.no === question.no ? " active" : ""}`}
-                onClick={() => go(item.no)}
-                aria-label={questionLabel(item)}
-              >
-                {gridLabel(item)}
-              </button>
-            ))}
-          </div>
+        <div className="qgrid">
+          {content.questions.map((item) => (
+            <button
+              key={item.no}
+              className={`qbtn${item.no === question.no ? " active" : ""}`}
+              onClick={() => go(item.no)}
+              aria-label={questionLabel(item)}
+            >
+              {gridLabel(item)}
+            </button>
+          ))}
         </div>
 
-        <div className="review-head-actions">
-          <CacheBadge audio={audio} fatal={fatal} />
-          {nextItem && (
-            <button
-              className="btn"
-              onClick={() => onNavigate(`#/p/${nextItem.id}/q/1`)}
-              title={`${nextItem.book} · ${nextItem.unit} · ${nextItem.title}`}
-            >
-              下一条 · {nextItem.title}
-            </button>
-          )}
-        </div>
+        {nextItem && (
+          <button
+            className="btn small next-item"
+            onClick={() => onNavigate(`#/p/${nextItem.id}/q/1`)}
+            title={`下一条：${nextItem.book} · ${nextItem.unit} · ${nextItem.title}`}
+          >
+            下一条 <Icon name="next" size={16} />
+          </button>
+        )}
       </header>
 
-      {notice && <div className={`card notice ${notice.tone}`}>{notice.text}</div>}
-
-      <div className="review">
-        <div className="review-main">
-          {showQuestionCard && (
-            <section className="card question-card">
-              <div className="q-kicker">{headLabel}</div>
-              {stem ? (
-                <p className="q-stem">{stem}</p>
-              ) : (
-                fallbackText && (
-                  <>
-                    <p className="q-stem">{fallbackText}</p>
-                    <p className="q-note">题面取自识别文本，以印刷原文为准。</p>
-                  </>
-                )
-              )}
-              {!!question.options?.length && (
-                <ul className="q-options">
-                  {question.options.map((option, i) => (
-                    <li key={i}>
-                      <span className="q-opt-label">{"abcdefgh"[i] ?? i + 1}</span>
-                      {option}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
-
-          {content.sheet && (
-            <section className={`card shot-card${showSheet ? "" : " collapsed"}`}>
-              <div className="shot-head-row">
-                <button
-                  className="shot-head"
-                  onClick={() => setShowSheet((v) => !v)}
-                  aria-expanded={showSheet}
-                >
-                  <span className="shot-title">题目页（含答案）</span>
-                  <span className="shot-toggle">{showSheet ? "收起" : "展开"}</span>
-                </button>
-              </div>
-              {showSheet && (
-                <div className="shot-body">
-                  <img
-                    className="sheet-img"
-                    src={new URL(content.sheet.image, document.baseURI).href}
-                    alt="练习册题目页，答案已标出"
-                  />
-                </div>
-              )}
-            </section>
-          )}
-
-          <section className={`card shot-card${showText ? "" : " collapsed"}`}>
-            <div className="shot-head-row">
+      <div className={`panes${showSheet ? "" : " sheet-off"}${showText ? "" : " text-off"}`}>
+        {content.sheet ? (
+          <section className={`card pane pane-sheet${showSheet ? "" : " is-off"}`}>
+            <header className="pane-head">
+              <span className="pane-title">题目页（含答案）</span>
               <button
-                className="shot-head"
-                onClick={() => setShowText((v) => !v)}
-                aria-expanded={showText}
+                className="pane-toggle"
+                onClick={() => setShowSheet((v) => !v)}
+                aria-expanded={showSheet}
               >
-                <span className="shot-title">听力原文</span>
-                <span className="shot-toggle">{showText ? "收起" : "展开"}</span>
+                {showSheet ? "收起" : "展开"}
               </button>
-              {showText && shot && (
-                <div className="zoom-ctl" role="group" aria-label="原文大小">
-                  {[1, 1.5, 2].map((value) => (
-                    <button
-                      key={value}
-                      className={`seg-btn${zoom === value ? " on" : ""}`}
-                      onClick={() => {
-                        setZoomChosen(true);
-                        setZoom(value);
-                      }}
-                    >
-                      {value === 1 ? "适应宽度" : `${value}×`}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {!showText && (
-              <div className="blind-note">
-                <b>盲听中</b>
-                <span>原文已隐藏，学生先听。讲评时点「展开」。</span>
+            </header>
+            {showSheet && (
+              <div className="pane-body">
+                <img
+                  className="sheet-img"
+                  src={new URL(content.sheet.image, document.baseURI).href}
+                  alt="练习册题目页，答案已标出"
+                />
               </div>
-            )}
-
-            {showText && (
-              <>
-                {shot ? (
-                  <div className="shot-body" ref={bodyRef}>
-                    <svg
-                      className="shot"
-                      ref={svgRef}
-                      style={{ width: `${zoom * 100}%` }}
-                      viewBox={`0 ${shot.top} ${shot.width} ${shot.bottom - shot.top}`}
-                      preserveAspectRatio="xMidYMin meet"
-                      role="img"
-                      aria-label="听力原文截图"
-                    >
-                      <image
-                        href={new URL(shot.image, document.baseURI).href}
-                        width={shot.width}
-                        height={shot.height}
-                      />
-                    </svg>
-                  </div>
-                ) : (
-                  <div className="shot-body text-body">
-                    <p className="hint">这条练习没有原文区域。</p>
-                  </div>
-                )}
-              </>
             )}
           </section>
-        </div>
+        ) : (
+          showQuestionCard && (
+            <section className="card pane pane-sheet">
+              <header className="pane-head">
+                <span className="pane-title">{headLabel}</span>
+              </header>
+              <div className="pane-body question-body">
+                {stem ? (
+                  <p className="q-stem">{stem}</p>
+                ) : (
+                  <p className="q-stem">{fallbackText}</p>
+                )}
+                {!!question.options?.length && (
+                  <ul className="q-options">
+                    {question.options.map((option, i) => (
+                      <li key={i}>
+                        <span className="q-opt-label">{"abcdefgh"[i] ?? i + 1}</span>
+                        {option}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+          )
+        )}
+
+        <section className={`card pane pane-text${showText ? "" : " is-off"}`}>
+          <header className="pane-head">
+            <span className="pane-title">听力原文</span>
+            {showText && shot && (
+              <div className="zoom-ctl" role="group" aria-label="原文大小">
+                {[1, 1.5, 2].map((value) => (
+                  <button
+                    key={value}
+                    className={`seg-btn${zoom === value ? " on" : ""}`}
+                    onClick={() => {
+                      setZoom(value);
+                    }}
+                  >
+                    {value === 1 ? "适应宽度" : `${value}×`}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              className="pane-toggle"
+              onClick={() => setShowText((v) => !v)}
+              aria-expanded={showText}
+            >
+              {showText ? "收起" : "展开"}
+            </button>
+          </header>
+
+          {showText ? (
+            shot ? (
+              <div className="pane-body" ref={bodyRef}>
+                <svg
+                  className="shot"
+                  ref={svgRef}
+                  style={{ width: `${zoom * 100}%` }}
+                  viewBox={`0 ${shot.top} ${shot.width} ${shot.bottom - shot.top}`}
+                  preserveAspectRatio="xMidYMin meet"
+                  role="img"
+                  aria-label="听力原文截图"
+                >
+                  <image
+                    href={new URL(shot.image, document.baseURI).href}
+                    width={shot.width}
+                    height={shot.height}
+                  />
+                </svg>
+              </div>
+            ) : (
+              <div className="pane-body text-body">
+                <p className="hint">这条练习没有原文区域。</p>
+              </div>
+            )
+          ) : null}
+        </section>
       </div>
 
       <div className="transport">
-        <div className="transport-row">
-          <div className="transport-progress">
-            <Progress
-              value={position}
-              max={length}
-              onSeek={(t) => seek(range.from + t)}
-              label="本段进度"
-            />
-            <div className="time-row">
-              <span>{formatTime(position)}</span>
-              <span>{formatTime(length)}</span>
-            </div>
-          </div>
-
-          <div className="transport-actions">
-            <button
-              className="btn"
-              onClick={() => go(question.no - 1)}
-              disabled={question.no <= 1}
-            >
-              <Icon name="prev" size={20} /> 上一题
-            </button>
-            <button
-              className="btn primary play-main"
-              onClick={() => toggle(range.from, range.to)}
-              disabled={blocked}
-              title={blocked ? blockedWhy : undefined}
-            >
-              <Icon name={playing ? "pause" : "play"} size={20} />
-              {playLabel}
-            </button>
-            <button className="btn" onClick={playQuestion}>
-              <Icon name="replay" size={18} /> 重播
-            </button>
-            {question.passage?.standalone && (
-              <button className={`btn${onPassage ? " on" : ""}`} onClick={playPassage}>
-                重听播报段
-              </button>
-            )}
-            <button
-              className="btn"
-              onClick={() => go(question.no + 1)}
-              disabled={question.no >= total}
-            >
-              下一题 <Icon name="next" size={20} />
-            </button>
+        <div className="transport-progress">
+          <Progress
+            value={position}
+            max={length}
+            onSeek={(t) => seek(range.from + t)}
+            label="本段进度"
+          />
+          <div className="time-row">
+            <span>{formatTime(position)}</span>
+            <span>{formatTime(length)}</span>
           </div>
         </div>
 
-        <p className="hint transport-hint">
-          播到提示音就停。点题号切题，点「播放」或「重播」开始。
-        </p>
+        <div className="transport-actions">
+          <button
+            className="btn"
+            onClick={() => go(question.no - 1)}
+            disabled={question.no <= 1}
+          >
+            <Icon name="prev" size={20} /> 上一题
+          </button>
+          <button
+            className="btn primary play-main"
+            onClick={() => toggle(range.from, range.to)}
+            disabled={blocked}
+            title={blocked ? blockedWhy : undefined}
+          >
+            <Icon name={playing ? "pause" : "play"} size={20} />
+            {playLabel}
+          </button>
+          <button className="btn" onClick={playQuestion}>
+            <Icon name="replay" size={18} /> 重播
+          </button>
+          {question.passage?.standalone && (
+            <button className={`btn${onPassage ? " on" : ""}`} onClick={playPassage}>
+              重听播报段
+            </button>
+          )}
+          <button
+            className="btn"
+            onClick={() => go(question.no + 1)}
+            disabled={question.no >= total}
+          >
+            下一题 <Icon name="next" size={20} />
+          </button>
+        </div>
       </div>
     </div>
   );

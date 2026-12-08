@@ -110,12 +110,6 @@ export default function App() {
           )}
 
           <span className="spacer" />
-
-          {!atLibrary && (
-            <button className="btn ghost icon" onClick={() => navigate("#/")} aria-label="返回素材库">
-              ←
-            </button>
-          )}
         </div>
       </header>
 

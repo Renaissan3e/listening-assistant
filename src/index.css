@@ -762,18 +762,6 @@ button {
   flex: 0 0 auto;
 }
 
-.review {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  /* 中间这块自己滚，播放条留在底部不动 */
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  /* 滚到底时给个呼吸位，别让最后一行贴着播放条 */
-  padding-bottom: 2px;
-}
-
 .transcript-card {
   display: flex;
   height: clamp(340px, 54vh, 580px);
@@ -949,50 +937,36 @@ button.word:not(.now):hover {
 .transport {
   flex: none;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 18px;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow-md);
 }
 
-.transport-row {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
 .transport-progress {
-  flex: 1 1 320px;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
 .transport-actions {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .transport-actions .btn {
-  min-height: 56px;
-  padding: 0 20px;
+  min-height: 52px;
+  padding: 0 18px;
   font-size: 16px;
 }
 
 .transport-actions .play-main {
-  min-width: 168px;
-  font-size: 18px;
-  box-shadow: var(--shadow-md);
-}
-
-.transport-hint {
-  margin: 0;
-  font-size: 12.5px;
-  text-align: center;
+  min-width: 150px;
+  font-size: 17px;
 }
 
 /* 矮窗口（笔记本、一体机的浏览器带工具栏时）：把页头和播放条各收一点，
@@ -1021,8 +995,8 @@ button.word:not(.now):hover {
     padding: 10px 18px 12px;
   }
 
-  .shot-card {
-    min-height: 120px;
+  .pane {
+    min-height: 0;
   }
 
   .transport {
@@ -1464,19 +1438,6 @@ button.word:not(.now):hover {
 
 /* ------------------------------------------------- 讲评：题目 + 原文截图 */
 
-.review-main {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  min-height: min-content;
-  flex: 1;
-}
-
-.question-card {
-  padding: 14px 24px 16px;
-}
-
 .q-kicker {
   font-size: 11.5px;
   font-weight: 700;
@@ -1524,50 +1485,8 @@ button.word:not(.now):hover {
   color: var(--muted);
 }
 
-.shot-card {
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  /* 两张卡片一起分享中间的高度：题目页和原文同屏看到，各自在卡内滚动。
-     窗口太矮时外面那一列再滚；播放条在滚动区外面，永远看得见。 */
-  flex: 1 1 0;
-  min-height: 160px;
-}
-
 /* 收起 = 整条收起来，只留标题条。min-height/flex 都是给展开态留的，
    不在这里清掉的话卡片会剩一块 280px 的空壳。 */
-.shot-card.collapsed {
-  flex: 0 0 auto;
-  min-height: 0;
-  box-shadow: none;
-}
-
-.shot-card.collapsed .shot-head-row {
-  border-bottom: 0;
-}
-
-.shot-head-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding-right: 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.shot-head {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 13px 22px;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
 .zoom-ctl {
   display: flex;
   gap: 2px;
@@ -1580,37 +1499,6 @@ button.word:not(.now):hover {
   height: 36px;
   padding: 0 13px;
   font-size: 13px;
-}
-
-.shot-title {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--fg);
-}
-
-.shot-title::before {
-  content: "";
-  flex: none;
-  width: 4px;
-  height: 14px;
-  border-radius: 2px;
-  background: var(--primary);
-}
-
-.shot-toggle {
-  white-space: nowrap;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--primary);
-}
-
-.shot-head:hover .shot-toggle {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 /* "Where are we now": one line, big, pinned above the printed page. */
@@ -1669,37 +1557,6 @@ button.word:not(.now):hover {
 
 .now-gap {
   color: var(--muted);
-}
-
-.blind-note {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 48px 24px;
-  text-align: center;
-  color: var(--muted);
-}
-
-.blind-note b {
-  font-size: clamp(26px, 2.6vw, 40px);
-  letter-spacing: 0.08em;
-  color: var(--fg);
-}
-
-.blind-note span {
-  font-size: 15px;
-}
-
-.shot-body {
-  padding: 14px 22px 22px;
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  /* 印刷页有多高就多高，但只在自己的卡片里滚，不把整列撑高。 */
-  contain: size;
 }
 
 .shot {
@@ -1783,4 +1640,133 @@ button.word:not(.now):hover {
 .sheet-view {
   padding: 14px;
   overflow: auto;
+}
+/* ------------------------------------------------- 讲评：左右两栏同屏 */
+
+/* 左边题目页、右边原文，两栏一起吃掉中间的高度；各自在栏内滚动，
+   所以整页不用滑。收起一栏时它收成一条窄边，另一栏接管全部宽度。 */
+.panes {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.panes.sheet-off {
+  grid-template-columns: 118px minmax(0, 1fr);
+}
+
+.panes.text-off {
+  grid-template-columns: minmax(0, 1fr) 118px;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pane-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.pane-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pane-title::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+.pane-toggle {
+  margin-left: auto;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pane-toggle:hover {
+  background: var(--primary-soft);
+}
+
+/* 收起的那一栏：只留「展开」，竖着放，省地方 */
+.pane.is-off {
+  justify-content: flex-start;
+}
+
+.pane.is-off .pane-head {
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 12px 8px;
+  border-bottom: 0;
+}
+
+.pane.is-off .pane-title {
+  display: none;
+}
+
+.pane.is-off .pane-toggle {
+  margin: 0;
+}
+
+.pane-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 14px 14px;
+}
+
+.question-body {
+  padding: 14px 16px;
+}
+
+.pane-text .pane-body {
+  padding: 10px 12px 12px;
+}
+
+/* 窄窗口（笔记本半边、平板）：两栏改上下，仍然不整页滑 */
+@media (max-width: 1100px) {
+  .panes,
+  .panes.sheet-off,
+  .panes.text-off {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pane {
+    flex: 1 1 0;
+  }
+
+  .pane.is-off {
+    flex: 0 0 auto;
+  }
 }
