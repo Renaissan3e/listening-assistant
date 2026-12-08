@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原型 · 练习（听力助手 UI 返工）</title>
+<style>
+/* ============================================================ tokens */
+:root {
+  --bg: #f1f4f9; --surface: #ffffff; --surface-2: #f1f5f9; --surface-3: #e5e9f0;
+  --fg: #1f2937; --muted: #667085; --line: #e5e9f0; --line-strong: #cfd8e3;
+  --primary: #2563eb; --primary-hover: #1d4ed8; --on-primary: #ffffff; --primary-soft: #eef4ff;
+  --highlight: #fbbf24; --on-highlight: #241a00;
+  --ok: #15803d; --ok-soft: #dcfce7; --bad: #b91c1c; --bad-soft: #fee2e2;
+  --warn: #92400e; --warn-soft: #fef3c7;
+
+  --radius-xs: 6px; --radius-sm: 9px; --radius: 14px; --radius-full: 999px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 26px -20px rgba(16, 24, 40, 0.35);
+  --shadow-lg: 0 24px 60px -30px rgba(16, 24, 40, 0.45);
+
+  --fs-xs: 0.75rem; --fs-sm: 0.875rem; --fs-md: 1rem;
+  --fs-lg: 1.125rem; --fs-xl: 1.375rem; --fs-2xl: 1.75rem;
+  --lh-tight: 1.25; --lh-snug: 1.4; --lh-body: 1.6; --lh-loose: 1.9;
+
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px;
+  --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-14: 56px;
+
+  --hit: 44px;
+  --frame-max: 1680px; --frame-pad: 20px; --topbar-h: 48px;
+  --col-form: 760px; --col-list: 1180px;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Songti SC", serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1); --dur: 160ms;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-sans);
+  font-size: var(--fs-md); line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { touch-action: manipulation; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-xs); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ============================================================ 原型状态切换条（不属于设计） */
+.mockbar {
+  position: fixed; top: 8px; right: var(--frame-pad); z-index: 50;
+  display: flex; align-items: center; gap: var(--sp-1);
+  padding: 3px; border: 1px dashed var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--surface); font-size: var(--fs-xs); color: var(--muted);
+}
+.mockbar span { padding: 0 var(--sp-2); }
+.mockbar a { padding: 4px var(--sp-2); border-radius: var(--radius-xs); color: var(--primary); text-decoration: none; }
+.mockbar a:hover { background: var(--primary-soft); }
+.st { display: none; }
+.app .st:not(.st-normal) { display: none; }
+.st-normal { display: flex; }
+#loading:target ~ .app .st-normal, #blocked:target ~ .app .st-normal { display: none; }
+#loading:target ~ .app .st-loading { display: flex; }
+#blocked:target ~ .app .st-blocked { display: flex; }
+#blocked:target ~ .app .st-blocked.actionbar__note { display: block; }
+
+/* ============================================================ 顶栏 */
+.app { min-height: 100dvh; display: flex; flex-direction: column; }
+.topbar {
+  position: sticky; top: 0; z-index: 30; height: var(--topbar-h);
+  display: flex; align-items: stretch;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: saturate(180%) blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  max-width: var(--frame-max); margin: 0 auto; height: 100%;
+  display: flex; align-items: center; gap: var(--sp-3); padding-inline: var(--frame-pad);
+}
+.brand { border: 0; background: none; padding: var(--sp-1) 0; white-space: nowrap; font-size: var(--fs-sm); font-weight: 700; color: var(--primary); }
+.topbar-div { width: 1px; height: 22px; background: var(--line); }
+.seg { display: flex; gap: 2px; }
+.seg-btn {
+  position: relative; height: 32px; padding: 0 var(--sp-3); border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--muted); font-size: var(--fs-sm); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.seg-btn::after { content: ""; position: absolute; inset: -6px -2px; }
+.seg-btn:hover { background: var(--surface-2); color: var(--primary); }
+.seg-btn.on { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.seg-btn.accent { color: var(--primary); }
+.seg-btn .count {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-full);
+  background: var(--primary); color: var(--on-primary); font-size: var(--fs-xs); font-weight: 700;
+  font-variant-numeric: tabular-nums; display: inline-grid; place-items: center;
+}
+.mode-switch { display: inline-flex; gap: 2px; }
+.seg-btn--mode { height: 36px; padding: 0 var(--sp-4); }
+.seg-btn--mode::after { inset: -4px -2px; }
+.spacer { flex: 1; }
+
+/* ============================================================ 页框（app：整页不滚） */
+main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.frame { width: 100%; max-width: var(--frame-max); margin: 0 auto; padding-inline: var(--frame-pad); }
+.frame--app {
+  height: calc(100dvh - var(--topbar-h)); min-height: 0;
+  display: flex; flex-direction: column; gap: var(--sp-3);
+  padding-block: var(--sp-4) var(--sp-3); overflow: hidden;
+}
+.frame__head {
+  flex: none; display: flex; align-items: center; justify-content: space-between;
+  gap: var(--sp-5); min-height: 64px;
+}
+.frame__head h1 { margin: 0; font-size: var(--fs-xl); font-weight: 700; line-height: var(--lh-tight); letter-spacing: 0.2px; }
+.frame__head p { margin: var(--sp-1) 0 0; color: var(--muted); font-size: var(--fs-sm); }
+.kicker { font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); line-height: var(--lh-snug); }
+.head-pills { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.frame__body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--sp-4); }
+
+/* ============================================================ 通用件 */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--hit); padding: 0 var(--sp-4); border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm); background: var(--surface); color: var(--fg);
+  font-size: var(--fs-md); font-weight: 600; white-space: nowrap;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.btn:hover { border-color: var(--fg); }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-sm); }
+.btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.ghost:hover { background: var(--surface-2); border-color: transparent; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.pill {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: transparent;
+  color: var(--muted); font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.pill.ok { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+.pill.bad { background: var(--bad-soft); border-color: transparent; color: var(--bad); }
+.pill.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 30%, var(--line)); color: var(--warn); }
+.pill.on { background: var(--primary-soft); border-color: transparent; color: var(--primary); }
+.notice { padding: var(--sp-4) var(--sp-5); color: var(--muted); font-size: var(--fs-sm); }
+.notice.error { color: var(--bad); background: var(--bad-soft); border-color: color-mix(in srgb, var(--bad) 25%, var(--line)); }
+.notice.wait { color: var(--primary); background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 22%, var(--line)); }
+.notice.warn { color: var(--warn); background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 30%, var(--line)); }
+.label { margin-bottom: var(--sp-3); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.skeleton { background: var(--surface-2); border-radius: var(--radius); }
+
+/* ============================================================ 练习页 */
+.practice-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-5); align-items: start; }
+.player-card { display: flex; align-items: center; gap: var(--sp-6); padding: var(--sp-6); }
+.play-big {
+  flex: 0 0 auto; width: 96px; height: 96px; display: grid; place-items: center;
+  border: 0; border-radius: var(--radius-full); background: var(--primary); color: var(--on-primary);
+  box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--primary) 70%, transparent);
+  transition: transform var(--dur) var(--ease), background-color var(--dur) var(--ease);
+}
+.play-big:hover { background: var(--primary-hover); }
+.play-big:active { transform: scale(0.97); }
+.play-big:disabled { opacity: 0.45; cursor: default; }
+.player-body { flex: 1; min-width: 0; }
+.hint { margin: var(--sp-3) 0 0; color: var(--muted); font-size: var(--fs-sm); line-height: var(--lh-body); }
+
+/* 进度条：看着细、点着厚 —— 34px 命中区里画 10px */
+.progress-hit { padding: var(--sp-3) 0; touch-action: none; }
+.progress { position: relative; height: 10px; border-radius: var(--radius-full); background: var(--surface-2); }
+.progress .fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-full); background: var(--primary); }
+.progress .knob {
+  position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  border: 3px solid var(--surface); border-radius: var(--radius-full); background: var(--primary);
+  box-shadow: var(--shadow-sm); pointer-events: none;
+}
+.progress .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--fg); opacity: 0.55; }
+.progress .tick-label {
+  position: absolute; bottom: 100%; left: 50%; margin-bottom: 3px; transform: translateX(-50%);
+  font-size: var(--fs-xs); font-weight: 700; color: var(--muted); white-space: nowrap;
+}
+.time-row { display: flex; justify-content: space-between; margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.qstrip { padding: var(--sp-4); }
+.qstrip__row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.qkey {
+  flex: 0 0 auto; min-width: 56px; height: 56px; padding: 0 var(--sp-2);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface);
+  color: var(--fg); font-size: var(--fs-2xl); font-weight: 700; line-height: var(--lh-tight);
+  font-variant-numeric: tabular-nums;
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+}
+.qkey:hover { border-color: var(--primary); }
+.qkey.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.qkey:disabled { opacity: 0.45; cursor: default; }
+
+/* ============================================================ 贴底操作条（练习 / 答案 / 讲评共用） */
+.actionbar {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-4);
+  min-height: 76px; padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-md);
+}
+.actionbar__main { flex: 1 1 320px; min-width: 0; }
+.actionbar__actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.actionbar__actions .btn { min-height: 52px; padding: 0 var(--sp-5); font-size: var(--fs-md); }
+.actionbar__next { margin-left: auto; }
+.actionbar__note { flex: 1 1 100%; font-size: var(--fs-sm); color: var(--warn); }
+.actionbar__note.bad { color: var(--bad); }
+
+/* ============================================================ 响应式四档 */
+@media (max-width: 1100px) {
+  .practice-grid { grid-template-columns: 1fr; }
+  .frame--app > .frame__head { flex-wrap: wrap; height: auto; }
+  .head-pills { flex: 1 1 100%; }
+}
+@media (max-height: 720px) {
+  .frame--app { padding-block: var(--sp-3) var(--sp-2); gap: var(--sp-2); }
+  .frame__head { min-height: 56px; }
+  .qkey { height: 48px; min-width: 48px; font-size: var(--fs-xl); }
+  .actionbar { min-height: 68px; }
+  .actionbar__actions .btn { min-height: 48px; padding: 0 var(--sp-4); }
+  .player-card { padding: var(--sp-5); }
+  .play-big { width: 88px; height: 88px; }
+}
+@media (max-width: 640px) {
+  :root { --frame-pad: 14px; }
+  .topbar-inner { overflow-x: auto; scrollbar-width: none; }
+  .actionbar__main { flex: 1 1 100%; }
+  .actionbar__actions { flex: 1 1 100%; }
+  .actionbar__actions .btn { flex: 1 1 auto; padding: 0 var(--sp-4); }
+  .player-card { flex-direction: column; align-items: stretch; text-align: center; }
+  .play-big { align-self: center; }
+  .actionbar__next { margin-left: 0; flex: 1 1 100%; }
+  .actionbar__next .btn { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<nav class="mockbar" aria-label="原型状态">
+  <span>原型状态</span>
+  <a href="#normal">正常</a><a href="#blocked">音频下载中</a><a href="#loading">读取中</a>
+</nav>
+<i id="normal"></i><i id="blocked"></i><i id="loading"></i>
+
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand">听力助手</button>
+      <nav class="seg" aria-label="主导航">
+        <button class="seg-btn">素材库</button>
+        <button class="seg-btn">备课室 <span class="count">3</span></button>
+        <button class="seg-btn accent">素材导入</button>
+      </nav>
+      <span class="topbar-div" aria-hidden="true"></span>
+      <div class="mode-switch" role="tablist" aria-label="模式">
+        <button class="seg-btn seg-btn--mode on" role="tab" aria-selected="true">练习</button>
+        <button class="seg-btn seg-btn--mode" role="tab">答案</button>
+        <button class="seg-btn seg-btn--mode" role="tab">讲评</button>
+      </div>
+      <span class="spacer"></span>
+    </div>
+  </header>
+
+  <main>
+    <div class="frame frame--app">
+
+      <header class="frame__head">
+        <div>
+          <div class="kicker">LEAP 5B · CH1</div>
+          <h1>Practice 1</h1>
+        </div>
+        <div class="head-pills">
+          <span class="pill">8 题</span>
+          <span class="pill">9:03</span>
+          <span class="pill ok">已缓存 · 断网可用</span>
+          <span class="pill on">正在第 3 题</span>
+        </div>
+      </header>
+
+      <!-- 读取中：同一个 frame，骨架屏占位，布局不跳 -->
+      <div class="st st-loading frame__body">
+        <div class="skeleton" style="height:200px"></div>
+      </div>
+
+      <!-- 正常 -->
+      <div class="st st-normal frame__body">
+        <div class="practice-grid">
+          <section class="card player-card">
+            <button class="play-big" aria-label="暂停">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/>
+              </svg>
+            </button>
+            <div class="player-body">
+              <div class="progress-hit">
+                <div class="progress" role="slider" aria-label="整段进度" aria-valuemin="0" aria-valuemax="544" aria-valuenow="170" tabindex="0">
+                  <div class="fill" style="width:31.25%"></div>
+                  <div class="knob" style="left:31.25%"></div>
+                  <span class="tick" style="left:16.23%"><span class="tick-label">1</span></span>
+                  <span class="tick" style="left:22.24%"><span class="tick-label">2</span></span>
+                  <span class="tick" style="left:29.97%"><span class="tick-label">3</span></span>
+                  <span class="tick" style="left:32.52%"><span class="tick-label">4</span></span>
+                  <span class="tick" style="left:40.36%"><span class="tick-label">5</span></span>
+                  <span class="tick" style="left:54.72%"><span class="tick-label">6</span></span>
+                  <span class="tick" style="left:59.47%"><span class="tick-label">7</span></span>
+                  <span class="tick" style="left:62.21%"><span class="tick-label">8</span></span>
+                </div>
+              </div>
+              <div class="time-row"><span>2:50</span><span>9:03</span></div>
+              <p class="hint">整段播放，含题干和 8 秒答题留白。竖线是每道题的起点，线上数字是题号。</p>
+            </div>
+          </section>
+
+          <section class="card qstrip">
+            <div class="label">从第几题开始</div>
+            <div class="qstrip__row">
+              <button class="qkey">1</button>
+              <button class="qkey">2</button>
+              <button class="qkey active">3</button>
+              <button class="qkey">4</button>
+              <button class="qkey">5</button>
+              <button class="qkey">6</button>
+              <button class="qkey">7</button>
+              <button class="qkey">8</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 音频下载中：禁用态必须写出来，不能只靠 title -->
+      <div class="st st-blocked frame__body">
+        <div class="card notice wait">正在下载音频 43%，下完才能播放。</div>
+        <div class="practice-grid">
+          <section class="card player-card">
+            <button class="play-big" disabled aria-label="不能播放：音频还在下载">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M6 5.2v13.6c0 .8.9 1.3 1.6.9l10.2-6.8a1 1 0 0 0 0-1.8L7.6 4.3A1 1 0 0 0 6 5.2Z"/>
+              </svg>
+            </button>
+            <div class="player-body">
+              <div class="progress-hit">
+                <div class="progress"><div class="fill" style="width:0%"></div><div class="knob" style="left:0%"></div></div>
+              </div>
+              <div class="time-row"><span>0:00</span><span>9:03</span></div>
+              <p class="hint">整段播放，含题干和 8 秒答题留白。竖线是每道题的起点，线上数字是题号。</p>
+            </div>
+          </section>
+          <section class="card qstrip">
+            <div class="label">从第几题开始</div>
+            <div class="qstrip__row">
+              <button class="qkey" disabled>1</button><button class="qkey" disabled>2</button>
+              <button class="qkey" disabled>3</button><button class="qkey" disabled>4</button>
+              <button class="qkey" disabled>5</button><button class="qkey" disabled>6</button>
+              <button class="qkey" disabled>7</button><button class="qkey" disabled>8</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="actionbar">
+        <div class="actionbar__actions">
+          <button class="btn">从头播放</button>
+          <button class="btn primary">核对答案</button>
+        </div>
+        <div class="actionbar__next">
+          <button class="btn ghost">下一条 · Practice 2 ›</button>
+        </div>
+        <div class="st st-blocked actionbar__note">音频还在下载 43%，下完才能播放。</div>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

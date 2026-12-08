@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原型 · 讲评（听力助手 UI 返工）</title>
+<style>
+/* ============================================================ tokens */
+:root {
+  --bg: #f1f4f9; --surface: #ffffff; --surface-2: #f1f5f9; --surface-3: #e5e9f0;
+  --fg: #1f2937; --muted: #667085; --line: #e5e9f0; --line-strong: #cfd8e3;
+  --primary: #2563eb; --primary-hover: #1d4ed8; --on-primary: #ffffff; --primary-soft: #eef4ff;
+  --highlight: #fbbf24; --on-highlight: #241a00;
+  --ok: #15803d; --ok-soft: #dcfce7; --bad: #b91c1c; --bad-soft: #fee2e2;
+  --warn: #92400e; --warn-soft: #fef3c7;
+
+  --radius-xs: 6px; --radius-sm: 9px; --radius: 14px; --radius-full: 999px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 26px -20px rgba(16, 24, 40, 0.35);
+  --shadow-lg: 0 24px 60px -30px rgba(16, 24, 40, 0.45);
+
+  --fs-xs: 0.75rem; --fs-sm: 0.875rem; --fs-md: 1rem;
+  --fs-lg: 1.125rem; --fs-xl: 1.375rem; --fs-2xl: 1.75rem;
+  --lh-tight: 1.25; --lh-snug: 1.4; --lh-body: 1.6; --lh-loose: 1.9;
+
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px;
+  --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-14: 56px;
+
+  --hit: 44px;
+  --frame-max: 1680px; --frame-pad: 20px; --topbar-h: 48px;
+  --col-form: 760px; --col-list: 1180px;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Songti SC", serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1); --dur: 160ms;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-sans);
+  font-size: var(--fs-md); line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { touch-action: manipulation; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-xs); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ============================================================ 原型状态切换条（不属于设计） */
+.mockbar {
+  position: fixed; top: 8px; right: var(--frame-pad); z-index: 50;
+  display: flex; align-items: center; gap: var(--sp-1);
+  padding: 3px; border: 1px dashed var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--surface); font-size: var(--fs-xs); color: var(--muted);
+}
+.mockbar span { padding: 0 var(--sp-2); }
+.mockbar a { padding: 4px var(--sp-2); border-radius: var(--radius-xs); color: var(--primary); text-decoration: none; }
+.mockbar a:hover { background: var(--primary-soft); }
+.st { display: none; }
+.app .st:not(.st-normal) { display: none; }
+.st-normal { display: grid; }
+#textoff:target ~ .app .st-normal, #sheetoff:target ~ .app .st-normal,
+#blocked:target ~ .app .st-normal, #loading:target ~ .app .st-normal { display: none; }
+#textoff:target ~ .app .st-textoff { display: grid; }
+#sheetoff:target ~ .app .st-sheetoff { display: grid; }
+#blocked:target ~ .app .st-blocked { display: block; }
+#loading:target ~ .app .st-loading { display: grid; }
+
+/* ============================================================ 顶栏 */
+.app { min-height: 100dvh; display: flex; flex-direction: column; }
+.topbar {
+  position: sticky; top: 0; z-index: 30; height: var(--topbar-h);
+  display: flex; align-items: stretch;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: saturate(180%) blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  max-width: var(--frame-max); margin: 0 auto; height: 100%;
+  display: flex; align-items: center; gap: var(--sp-3); padding-inline: var(--frame-pad);
+}
+.brand { border: 0; background: none; padding: var(--sp-1) 0; white-space: nowrap; font-size: var(--fs-sm); font-weight: 700; color: var(--primary); }
+.topbar-div { width: 1px; height: 22px; background: var(--line); }
+.seg { display: flex; gap: 2px; }
+.seg-btn {
+  position: relative; height: 32px; padding: 0 var(--sp-3); border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--muted); font-size: var(--fs-sm); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.seg-btn::after { content: ""; position: absolute; inset: -6px -2px; }
+.seg-btn:hover { background: var(--surface-2); color: var(--primary); }
+.seg-btn.on { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.seg-btn.accent { color: var(--primary); }
+.seg-btn .count {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-full);
+  background: var(--primary); color: var(--on-primary); font-size: var(--fs-xs); font-weight: 700;
+  font-variant-numeric: tabular-nums; display: inline-grid; place-items: center;
+}
+.mode-switch { display: inline-flex; gap: 2px; }
+.seg-btn--mode { height: 36px; padding: 0 var(--sp-4); }
+.seg-btn--mode::after { inset: -4px -2px; }
+.spacer { flex: 1; }
+
+/* ============================================================ 页框（app：整页不滚） */
+main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.frame { width: 100%; max-width: var(--frame-max); margin: 0 auto; padding-inline: var(--frame-pad); }
+.frame--app {
+  height: calc(100dvh - var(--topbar-h)); min-height: 0;
+  display: flex; flex-direction: column; gap: var(--sp-3);
+  padding-block: var(--sp-4) var(--sp-3); overflow: hidden;
+}
+.frame__head {
+  flex: none; display: flex; align-items: center; justify-content: space-between;
+  gap: var(--sp-5); min-height: 64px;
+}
+.frame__head h1 {
+  margin: 0; font-size: var(--fs-xl); font-weight: 700; line-height: var(--lh-tight); letter-spacing: 0.2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.kicker { font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); line-height: var(--lh-snug); }
+.head-title { flex: 0 1 380px; min-width: 0; }
+.head-grid {
+  flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; gap: var(--sp-2);
+  overflow-x: auto; scrollbar-width: none;
+}
+.frame__body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--sp-4); }
+
+/* ============================================================ 通用件 */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--hit); padding: 0 var(--sp-4); border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm); background: var(--surface); color: var(--fg);
+  font-size: var(--fs-md); font-weight: 600; white-space: nowrap;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.btn:hover { border-color: var(--fg); }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-sm); }
+.btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.ghost:hover { background: var(--surface-2); border-color: transparent; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.pill {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: transparent;
+  color: var(--muted); font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.pill.bad { background: var(--bad-soft); border-color: transparent; color: var(--bad); }
+.pill.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 30%, var(--line)); color: var(--warn); }
+.skeleton { background: var(--surface-2); border-radius: var(--radius); }
+
+/* ============================================================ 讲评：题号键 */
+.qkey {
+  flex: 0 0 auto; min-width: 56px; height: 56px; padding: 0 var(--sp-2);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface);
+  color: var(--fg); font-size: var(--fs-2xl); font-weight: 700; line-height: var(--lh-tight);
+  font-variant-numeric: tabular-nums;
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+}
+.qkey:hover { border-color: var(--primary); }
+.qkey.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.qkey:disabled { opacity: 0.45; cursor: default; }
+
+/* ============================================================ 讲评：两栏 */
+.panes {
+  flex: 1 1 auto; min-height: 0;
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--sp-3);
+}
+.panes[data-sheet="off"] { grid-template-columns: 118px minmax(0, 1fr); }
+.panes[data-text="off"] { grid-template-columns: minmax(0, 1fr) 118px; }
+.panes[data-sheet="off"][data-text="off"] { grid-template-columns: 118px 118px; justify-content: space-between; }
+.pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.pane-head {
+  flex: none; display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--line);
+}
+.pane-title {
+  display: flex; align-items: center; gap: var(--sp-3); min-width: 0;
+  font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pane-title::before { content: ""; flex: none; width: 4px; height: 14px; border-radius: 2px; background: var(--primary); }
+.pane-toggle {
+  margin-left: auto; min-height: var(--hit); min-width: 64px; padding: 0 var(--sp-3);
+  border: 0; border-radius: var(--radius-sm); background: none; color: var(--primary);
+  font-size: var(--fs-sm); font-weight: 600; white-space: nowrap;
+}
+.pane-toggle:hover { background: var(--primary-soft); }
+.pane-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-3) var(--sp-4) var(--sp-4); }
+/* 收起条：118px 窄边，带竖排标签 + 44px 的「展开」 */
+.pane.is-off { justify-content: flex-start; }
+.pane.is-off .pane-head { flex: 1; flex-direction: column; justify-content: flex-start; gap: var(--sp-3); padding: var(--sp-3) var(--sp-2); border-bottom: 0; }
+.pane.is-off .pane-title { display: block; writing-mode: vertical-rl; font-size: var(--fs-sm); color: var(--muted); }
+.pane.is-off .pane-title::before { display: none; }
+.pane.is-off .pane-toggle { margin: 0; min-width: 88px; }
+.zoom-ctl { display: flex; gap: 2px; padding: 3px; border-radius: var(--radius-full); background: var(--surface-2); }
+.zoom-ctl .seg-btn { height: var(--hit); padding: 0 var(--sp-3); font-size: var(--fs-sm); }
+
+/* 截图：永远白底（印刷页），栏内滚动 */
+.shot { display: block; width: 100%; height: auto; border-radius: var(--radius-xs); background: #ffffff; }
+/* 原型里的「印刷页」替身：真实实现是 <img>/<svg>，这里用白纸 + 印刷体文字示意 */
+.paper {
+  background: #ffffff; border: 1px solid var(--line); border-radius: var(--radius-xs);
+  padding: 28px 32px; color: #111827; font-family: var(--font-serif); font-size: 17px; line-height: 1.9;
+}
+.paper h4 { margin: 0 0 12px; font-family: var(--font-sans); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; color: #6b7280; text-transform: uppercase; }
+.paper p { margin: 0 0 14px; }
+.paper .who { display: inline-block; min-width: 92px; font-family: var(--font-sans); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #6b7280; vertical-align: 2px; }
+.paper .q { font-family: var(--font-sans); font-size: 16px; font-weight: 600; }
+.paper .now { background: color-mix(in srgb, var(--highlight) 55%, #ffffff); border-radius: 3px; }
+.paper .ans { color: #b91c1c; font-family: var(--font-sans); font-weight: 700; }
+.paper ol { margin: 0; padding-left: 22px; }
+.paper li { margin-bottom: 12px; font-family: var(--font-sans); font-size: 16px; line-height: 1.7; }
+
+/* ============================================================ 贴底操作条 */
+.actionbar {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-4);
+  min-height: 76px; padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-md);
+}
+.actionbar__main { flex: 1 1 320px; min-width: 0; }
+.actionbar__actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.actionbar__actions .btn { min-height: 52px; padding: 0 var(--sp-5); font-size: var(--fs-md); }
+.actionbar__actions .btn--play { min-width: 150px; font-size: var(--fs-lg); }
+.actionbar__next { margin-left: auto; }
+.actionbar__next .btn { min-height: 52px; }
+.actionbar__note { flex: 1 1 100%; font-size: var(--fs-sm); color: var(--bad); }
+
+.progress-hit { padding: var(--sp-3) 0; touch-action: none; }
+.progress { position: relative; height: 10px; border-radius: var(--radius-full); background: var(--surface-2); }
+.progress .fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-full); background: var(--primary); }
+.progress .knob {
+  position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  border: 3px solid var(--surface); border-radius: var(--radius-full); background: var(--primary);
+  box-shadow: var(--shadow-sm); pointer-events: none;
+}
+.time-row { display: flex; justify-content: space-between; margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ============================================================ 响应式四档 */
+@media (max-width: 1100px) {
+  .panes, .panes[data-sheet="off"], .panes[data-text="off"] { display: flex; flex-direction: column; }
+  .pane { flex: 1 1 0; }
+  .pane.is-off { flex: 0 0 auto; }
+  .frame--app > .frame__head { flex-wrap: wrap; height: auto; }
+  .head-title { flex: 1 1 100%; }
+  .head-grid { flex: 1 1 100%; justify-content: flex-start; }
+}
+@media (max-height: 720px) {
+  .frame--app { padding-block: var(--sp-3) var(--sp-2); gap: var(--sp-2); }
+  .frame__head { min-height: 56px; }
+  .qkey { height: 48px; min-width: 48px; font-size: var(--fs-xl); }
+  .pane-head { padding: var(--sp-1) var(--sp-3); }
+  .actionbar { min-height: 68px; }
+  .actionbar__actions .btn, .actionbar__next .btn { min-height: 48px; padding: 0 var(--sp-4); }
+  .actionbar__actions .btn--play { min-width: 140px; font-size: var(--fs-md); }
+}
+@media (max-width: 640px) {
+  :root { --frame-pad: 14px; }
+  .topbar-inner { overflow-x: auto; scrollbar-width: none; }
+  .actionbar__main { flex: 1 1 100%; }
+  .actionbar__actions { flex: 1 1 100%; }
+  .actionbar__actions .btn { flex: 1 1 auto; padding: 0 var(--sp-4); }
+  .actionbar__actions .btn--play { flex: 1 1 100%; order: -1; }
+  .actionbar__next { margin-left: 0; flex: 1 1 100%; }
+  .actionbar__next .btn { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<nav class="mockbar" aria-label="原型状态">
+  <span>原型状态</span>
+  <a href="#normal">两栏</a><a href="#textoff">收起原文</a><a href="#sheetoff">收起题目页</a><a href="#blocked">音频不可用</a><a href="#loading">读取中</a>
+</nav>
+<i id="normal"></i><i id="textoff"></i><i id="sheetoff"></i><i id="blocked"></i><i id="loading"></i>
+
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand">听力助手</button>
+      <nav class="seg" aria-label="主导航">
+        <button class="seg-btn">素材库</button>
+        <button class="seg-btn">备课室 <span class="count">3</span></button>
+        <button class="seg-btn accent">素材导入</button>
+      </nav>
+      <span class="topbar-div" aria-hidden="true"></span>
+      <div class="mode-switch" role="tablist" aria-label="模式">
+        <button class="seg-btn seg-btn--mode" role="tab">练习</button>
+        <button class="seg-btn seg-btn--mode" role="tab">答案</button>
+        <button class="seg-btn seg-btn--mode on" role="tab" aria-selected="true">讲评</button>
+      </div>
+      <span class="spacer"></span>
+    </div>
+  </header>
+
+  <main>
+    <div class="frame frame--app">
+
+      <!-- 页头：固定 64px，题号键永不换行（题多也只横向滑） -->
+      <header class="frame__head">
+        <div class="head-title">
+          <div class="kicker">LEAP 5B · CH1</div>
+          <h1>Practice 1</h1>
+        </div>
+        <div class="head-grid" role="group" aria-label="题号">
+          <button class="qkey active" aria-label="第 1 题">1</button>
+          <button class="qkey" aria-label="第 2 题">2</button>
+          <button class="qkey" aria-label="第 3 题">3</button>
+          <button class="qkey" aria-label="第 4 题">4</button>
+          <button class="qkey" aria-label="第 5 题">5</button>
+          <button class="qkey" aria-label="第 6 题">6</button>
+          <button class="qkey" aria-label="第 7 题">7</button>
+          <button class="qkey" aria-label="第 8 题">8</button>
+        </div>
+      </header>
+
+      <!-- ============ 正常：两栏 ============ -->
+      <div class="st st-normal panes" data-sheet="on" data-text="on">
+        <section class="card pane pane-sheet">
+          <header class="pane-head">
+            <span class="pane-title">题目页（含答案）</span>
+            <button class="pane-toggle" aria-expanded="true">收起</button>
+          </header>
+          <div class="pane-body">
+            <div class="paper">
+              <h4>Unit 1 · Practice 1 · Listening</h4>
+              <ol>
+                <li>How does Fanny feel? <span class="ans">→ happy</span></li>
+                <li>What do you need to do to make the necklace? <span class="ans">→ put sweets on a string</span></li>
+                <li>Why does Fanny say “Yum”? <span class="ans">→ she wants to eat it</span></li>
+                <li>Which season is it? <span class="ans">→ winter</span></li>
+                <li>What are the steps for making a snowman? Write the numbers in the correct brackets. <span class="ans">→ 3 / 1 / 2</span></li>
+                <li>What time is it now? <span class="ans">→ 4:30</span></li>
+                <li>The next part of the radio programme is about <span class="ans">→ paper snowmen</span></li>
+                <li>What is Fanny going to do now? <span class="ans">→ make a snowman</span></li>
+              </ol>
+              <p style="margin-top:18px;color:#6b7280;font-family:var(--font-sans);font-size:13px">
+                （原型里用白纸 + 文字示意；真实实现是 878×1145 的题目页截图，带答案标记，栏内滚动。）
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card pane pane-text">
+          <header class="pane-head">
+            <span class="pane-title">听力原文</span>
+            <div class="zoom-ctl" role="group" aria-label="原文大小">
+              <button class="seg-btn on">适应宽度</button>
+              <button class="seg-btn">1.5×</button>
+              <button class="seg-btn">2×</button>
+            </div>
+            <button class="pane-toggle" aria-expanded="true">收起</button>
+          </header>
+          <div class="pane-body">
+            <div class="paper">
+              <h4>Question 1 · 原文截图区域</h4>
+              <p><span class="who">FANNY</span>What are you doing now, Alan?</p>
+              <p><span class="who">ALAN</span>I'm going to listen to a radio programme about how to make things at home. Last week I learnt how to make a special necklace. You can eat it!</p>
+              <p><span class="who">FANNY</span>Really? Wow!</p>
+              <p class="q now"><span class="who">NARRATOR</span>Question 1: How does Fanny feel?</p>
+              <p style="margin-top:18px;color:#6b7280;font-family:var(--font-sans);font-size:13px">
+                （原型里用白纸 + 文字示意；真实实现是按题裁好的原文截图 SVG，随播放自动滚到当前行，栏内滚动。）
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ============ 收起原文 ============ -->
+      <div class="st st-textoff panes" data-sheet="on" data-text="off">
+        <section class="card pane pane-sheet">
+          <header class="pane-head">
+            <span class="pane-title">题目页（含答案）</span>
+            <button class="pane-toggle" aria-expanded="true">收起</button>
+          </header>
+          <div class="pane-body">
+            <div class="paper">
+              <h4>Unit 1 · Practice 1 · Listening</h4>
+              <ol>
+                <li>How does Fanny feel? <span class="ans">→ happy</span></li>
+                <li>What do you need to do to make the necklace? <span class="ans">→ put sweets on a string</span></li>
+                <li>Why does Fanny say “Yum”? <span class="ans">→ she wants to eat it</span></li>
+                <li>Which season is it? <span class="ans">→ winter</span></li>
+              </ol>
+            </div>
+          </div>
+        </section>
+        <section class="card pane pane-text is-off">
+          <header class="pane-head">
+            <span class="pane-title">听力原文</span>
+            <button class="pane-toggle" aria-expanded="false">展开</button>
+          </header>
+        </section>
+      </div>
+
+      <!-- ============ 收起题目页 ============ -->
+      <div class="st st-sheetoff panes" data-sheet="off" data-text="on">
+        <section class="card pane pane-sheet is-off">
+          <header class="pane-head">
+            <span class="pane-title">题目页</span>
+            <button class="pane-toggle" aria-expanded="false">展开</button>
+          </header>
+        </section>
+        <section class="card pane pane-text">
+          <header class="pane-head">
+            <span class="pane-title">听力原文</span>
+            <div class="zoom-ctl" role="group" aria-label="原文大小">
+              <button class="seg-btn on">适应宽度</button>
+              <button class="seg-btn">1.5×</button>
+              <button class="seg-btn">2×</button>
+            </div>
+            <button class="pane-toggle" aria-expanded="true">收起</button>
+          </header>
+          <div class="pane-body">
+            <div class="paper">
+              <h4>Question 1 · 原文截图区域</h4>
+              <p><span class="who">FANNY</span>What are you doing now, Alan?</p>
+              <p><span class="who">ALAN</span>I'm going to listen to a radio programme about how to make things at home. Last week I learnt how to make a special necklace. You can eat it!</p>
+              <p><span class="who">FANNY</span>Really? Wow!</p>
+              <p class="q now"><span class="who">NARRATOR</span>Question 1: How does Fanny feel?</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ============ 读取中：同一个 frame，骨架占位 ============ -->
+      <div class="st st-loading panes">
+        <section class="card pane"><div class="pane-body"><div class="skeleton" style="height:100%"></div></div></section>
+        <section class="card pane"><div class="pane-body"><div class="skeleton" style="height:100%"></div></div></section>
+      </div>
+
+      <!-- ============ 贴底操作条 ============ -->
+      <div class="actionbar">
+        <div class="actionbar__main">
+          <div class="progress-hit">
+            <div class="progress" role="slider" aria-label="本段进度" aria-valuemin="0" aria-valuemax="25" aria-valuenow="12" tabindex="0">
+              <div class="fill" style="width:50%"></div>
+              <div class="knob" style="left:50%"></div>
+            </div>
+          </div>
+          <div class="time-row"><span>0:12</span><span>0:24</span></div>
+        </div>
+
+        <div class="actionbar__actions">
+          <button class="btn" disabled>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>
+            上一题
+          </button>
+          <button class="btn primary btn--play">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>
+            暂停
+          </button>
+          <button class="btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.4 5.7"/><path d="M4 5.5V11h5.5"/></svg>
+            重播
+          </button>
+          <button class="btn">
+            下一题
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+
+        <div class="actionbar__next">
+          <button class="btn ghost">下一条 · Practice 2 ›</button>
+        </div>
+
+        <div class="st st-blocked actionbar__note">音频不可用：网络不通，本机也没有缓存过它。先联网打开一次，或在备课室点「预下载全部音频」。</div>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

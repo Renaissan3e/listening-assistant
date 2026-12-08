@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原型 · 素材库（听力助手 UI 返工）</title>
+<style>
+/* ============================================================ tokens
+   与 src/index.css :root 同值；只新增字号/间距/命中区/页框 token。 */
+:root {
+  --bg: #f1f4f9; --surface: #ffffff; --surface-2: #f1f5f9; --surface-3: #e5e9f0;
+  --fg: #1f2937; --muted: #667085; --line: #e5e9f0; --line-strong: #cfd8e3;
+  --primary: #2563eb; --primary-hover: #1d4ed8; --on-primary: #ffffff; --primary-soft: #eef4ff;
+  --highlight: #fbbf24; --on-highlight: #241a00;
+  --ok: #15803d; --ok-soft: #dcfce7; --bad: #b91c1c; --bad-soft: #fee2e2;
+  --warn: #92400e; --warn-soft: #fef3c7;
+
+  --radius-xs: 6px; --radius-sm: 9px; --radius: 14px; --radius-full: 999px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 26px -20px rgba(16, 24, 40, 0.35);
+  --shadow-lg: 0 24px 60px -30px rgba(16, 24, 40, 0.45);
+
+  --fs-xs: 0.75rem; --fs-sm: 0.875rem; --fs-md: 1rem;
+  --fs-lg: 1.125rem; --fs-xl: 1.375rem; --fs-2xl: 1.75rem;
+  --lh-tight: 1.25; --lh-snug: 1.4; --lh-body: 1.6; --lh-loose: 1.9;
+
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px;
+  --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-14: 56px;
+
+  --hit: 44px;
+  --frame-max: 1680px; --frame-pad: 20px; --topbar-h: 48px;
+  --col-form: 760px; --col-list: 1180px;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Songti SC", serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1); --dur: 160ms;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-sans);
+  font-size: var(--fs-md); line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { touch-action: manipulation; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-xs); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ============================================================ 原型状态切换条
+   只属于原型，不属于设计：点右上角切换 正常 / 加载 / 空 / 错误。纯 CSS :target，无脚本。 */
+.mockbar {
+  position: fixed; top: 8px; right: var(--frame-pad); z-index: 50;
+  display: flex; align-items: center; gap: var(--sp-1);
+  padding: 3px; border: 1px dashed var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--surface); font-size: var(--fs-xs); color: var(--muted);
+}
+.mockbar span { padding: 0 var(--sp-2); }
+.mockbar a { padding: 4px var(--sp-2); border-radius: var(--radius-xs); color: var(--primary); text-decoration: none; }
+.mockbar a:hover { background: var(--primary-soft); }
+.st { display: none; }
+.app .st:not(.st-normal) { display: none; }
+.st-normal { display: block; }
+#loading:target ~ .app .st-normal, #empty:target ~ .app .st-normal, #error:target ~ .app .st-normal { display: none; }
+#loading:target ~ .app .st-loading { display: block; }
+#empty:target ~ .app .st-empty { display: block; }
+#error:target ~ .app .st-error { display: block; }
+
+/* ============================================================ 顶栏 */
+.app { min-height: 100dvh; display: flex; flex-direction: column; }
+.topbar {
+  position: sticky; top: 0; z-index: 30; height: var(--topbar-h);
+  display: flex; align-items: stretch;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: saturate(180%) blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  max-width: var(--frame-max); margin: 0 auto; height: 100%;
+  display: flex; align-items: center; gap: var(--sp-3); padding-inline: var(--frame-pad);
+}
+.brand { border: 0; background: none; padding: var(--sp-1) 0; white-space: nowrap; font-size: var(--fs-sm); font-weight: 700; color: var(--primary); }
+.topbar-div { width: 1px; height: 22px; background: var(--line); }
+.seg { display: flex; gap: 2px; }
+.seg-btn {
+  position: relative; height: 32px; padding: 0 var(--sp-3); border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--muted); font-size: var(--fs-sm); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.seg-btn::after { content: ""; position: absolute; inset: -6px -2px; }   /* 44px 命中区 */
+.seg-btn:hover { background: var(--surface-2); color: var(--primary); }
+.seg-btn.on { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.seg-btn.accent { color: var(--primary); }
+.seg-btn .count {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-full);
+  background: var(--primary); color: var(--on-primary); font-size: var(--fs-xs); font-weight: 700;
+  font-variant-numeric: tabular-nums; display: inline-grid; place-items: center;
+}
+.spacer { flex: 1; }
+
+/* ============================================================ 页框 */
+.frame { width: 100%; max-width: var(--frame-max); margin: 0 auto; padding-inline: var(--frame-pad); }
+.frame--page { padding-block: var(--sp-6) var(--sp-14); }
+.frame__head {
+  flex: none; display: flex; align-items: flex-end; justify-content: space-between;
+  gap: var(--sp-5); margin-bottom: var(--sp-5);
+}
+.frame__head h1 { margin: 0 0 var(--sp-1); font-size: var(--fs-xl); font-weight: 700; line-height: var(--lh-tight); letter-spacing: 0.2px; }
+.frame__head p { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.kicker { font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); line-height: var(--lh-snug); }
+.head-actions { flex: none; display: flex; align-items: center; gap: var(--sp-2); }
+.muted { color: var(--muted); font-weight: 500; }
+
+/* ============================================================ 通用件 */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--hit); padding: 0 var(--sp-4); border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm); background: var(--surface); color: var(--fg);
+  font-size: var(--fs-md); font-weight: 600; white-space: nowrap;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.btn:hover { border-color: var(--fg); }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-sm); }
+.btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.ghost:hover { background: var(--surface-2); border-color: transparent; }
+.btn.icon { width: var(--hit); padding: 0; font-size: var(--fs-lg); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn--add { min-height: var(--hit); padding: 0 var(--sp-3); font-size: var(--fs-sm); color: var(--muted); }
+.btn--add:hover:not(:disabled) { color: var(--primary); border-color: var(--primary); }
+.btn--add.is-in { color: var(--ok); opacity: 1; cursor: default; }
+.link { border: 0; background: none; padding: 0; color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.pill {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: transparent;
+  color: var(--muted); font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.pill.ok { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+.pill.bad { background: var(--bad-soft); border-color: transparent; color: var(--bad); }
+.pill.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 30%, var(--line)); color: var(--warn); }
+.pill.on { background: var(--primary-soft); border-color: transparent; color: var(--primary); }
+.notice { padding: var(--sp-4) var(--sp-5); color: var(--muted); font-size: var(--fs-sm); }
+.notice.error { color: var(--bad); background: var(--bad-soft); border-color: color-mix(in srgb, var(--bad) 25%, var(--line)); }
+.notice.wait { color: var(--primary); background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 22%, var(--line)); }
+.notice.warn { color: var(--warn); background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 30%, var(--line)); }
+.notice .btn { margin-top: var(--sp-3); }
+.empty { padding: var(--sp-10) var(--sp-6); text-align: center; }
+.empty b { display: block; margin-bottom: var(--sp-2); font-size: var(--fs-lg); line-height: var(--lh-snug); }
+.empty p { margin: 0 0 var(--sp-5); color: var(--muted); font-size: var(--fs-sm); }
+.skeleton { background: var(--surface-2); border-radius: var(--radius); }
+
+/* ============================================================ 素材库 */
+.book { margin-top: var(--sp-10); }
+.book-title {
+  display: flex; align-items: center; gap: var(--sp-3); margin: 0 0 var(--sp-1);
+  font-size: var(--fs-lg); font-weight: 700; letter-spacing: 0.2px; line-height: var(--lh-snug);
+}
+.book-title::before { content: ""; flex: none; width: 4px; height: 18px; border-radius: 2px; background: var(--primary); }
+.unit { margin-top: var(--sp-4); }
+.unit-title { margin-bottom: var(--sp-2); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.06em; color: var(--muted); }
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--sp-3); }
+.practice-card {
+  display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-4);
+  transition: box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.practice-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-md); }
+.practice-card h3 {
+  margin: 0; font-size: var(--fs-lg); font-weight: 650; letter-spacing: -0.015em; line-height: var(--lh-snug);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.card-meta { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pc-row { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
+.pc-row .btn { min-height: var(--hit); padding: 0 var(--sp-3); font-size: var(--fs-sm); }
+.pc-row .btn.primary { padding: 0 var(--sp-4); }
+.pc-row .spacer { flex: 1; }
+.skeleton-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-5); }
+.skeleton-card { height: 132px; }
+
+/* ============================================================ 响应式四档 */
+@media (max-width: 1100px) { .grid-cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } }
+@media (max-width: 640px) {
+  :root { --frame-pad: 14px; }
+  .frame--page { padding-block: var(--sp-5) var(--sp-10); }
+  .topbar-inner { overflow-x: auto; scrollbar-width: none; }
+  .grid-cards, .skeleton-grid { grid-template-columns: 1fr; }
+  .frame__head { flex-direction: column; align-items: stretch; }
+}
+</style>
+</head>
+<body>
+
+<!-- 原型状态切换（不属于设计） -->
+<nav class="mockbar" aria-label="原型状态">
+  <span>原型状态</span>
+  <a href="#normal">正常</a><a href="#loading">加载</a><a href="#empty">空</a><a href="#error">错误</a>
+</nav>
+<i id="normal"></i><i id="loading"></i><i id="empty"></i><i id="error"></i>
+
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand">听力助手</button>
+      <nav class="seg" aria-label="主导航">
+        <button class="seg-btn on">素材库</button>
+        <button class="seg-btn">备课室 <span class="count">3</span></button>
+        <button class="seg-btn accent">素材导入</button>
+      </nav>
+      <span class="spacer"></span>
+    </div>
+  </header>
+
+  <main>
+    <div class="frame frame--page">
+
+      <header class="frame__head">
+        <div>
+          <h1>素材库</h1>
+          <p>按教材和章节分层。挑好练习去「备课室」排今天的顺序。共 27 条。</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn">去备课室 · 3 条</button>
+        </div>
+      </header>
+
+      <!-- 错误态 -->
+      <div class="st st-error">
+        <div class="card notice error">
+          无法读取内容索引：网络不通，本机也没有缓存过它。先联网打开一次，或在备课室点「预下载全部音频」。
+          <div><button class="btn">重新读取</button></div>
+        </div>
+      </div>
+
+      <!-- 加载态 -->
+      <div class="st st-loading">
+        <div class="skeleton-grid">
+          <div class="skeleton skeleton-card"></div><div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div><div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div><div class="skeleton skeleton-card"></div>
+        </div>
+      </div>
+
+      <!-- 空态 -->
+      <div class="st st-empty">
+        <div class="card empty">
+          <b>素材库里还没有练习</b>
+          <p>导入一条练习需要它的 mp3 和一张原文截图。</p>
+          <button class="btn primary">去素材导入</button>
+        </div>
+      </div>
+
+      <!-- 正常态 -->
+      <div class="st st-normal">
+
+        <section class="book">
+          <h2 class="book-title">LEAP 5A</h2>
+          <div class="unit">
+            <div class="unit-title">CH6</div>
+            <div class="grid-cards">
+              <article class="card practice-card">
+                <h3>Practice 1</h3>
+                <div class="card-meta">1 题 · 6:28</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Practice 2</h3>
+                <div class="card-meta">9 题 · 7:23</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Skills Time</h3>
+                <div class="card-meta">4 题 · 3:05</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+            </div>
+          </div>
+          <div class="unit">
+            <div class="unit-title">CH7</div>
+            <div class="grid-cards">
+              <article class="card practice-card">
+                <h3>Practice 1</h3>
+                <div class="card-meta">3 题 · 7:17</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Practice 2</h3>
+                <div class="card-meta">10 题 · 9:21</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Skills Time</h3>
+                <div class="card-meta">5 题 · 3:31</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="book">
+          <h2 class="book-title">LEAP 5B</h2>
+          <div class="unit">
+            <div class="unit-title">CH1</div>
+            <div class="grid-cards">
+              <article class="card practice-card">
+                <h3>Practice 1</h3>
+                <div class="card-meta">8 题 · 9:03</div>
+                <div class="pc-row">
+                  <button class="btn btn--add is-in" disabled>✓ 已在备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Practice 2</h3>
+                <div class="card-meta">8 题 · 8:42</div>
+                <div class="pc-row">
+                  <button class="btn btn--add is-in" disabled>✓ 已在备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Skills Time</h3>
+                <div class="card-meta">6 题 · 4:24</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+            </div>
+          </div>
+          <div class="unit">
+            <div class="unit-title">CH2</div>
+            <div class="grid-cards">
+              <article class="card practice-card">
+                <h3>Practice 1</h3>
+                <div class="card-meta">4 题 · 7:32</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Practice 2</h3>
+                <div class="card-meta">8 题 · 8:11</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Skills Time</h3>
+                <div class="card-meta">6 题 · 4:16</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+            </div>
+          </div>
+          <div class="unit">
+            <div class="unit-title">CH3</div>
+            <div class="grid-cards">
+              <article class="card practice-card">
+                <h3>Practice 1</h3>
+                <div class="card-meta">7 题 · 6:17</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Practice 2</h3>
+                <div class="card-meta">9 题 · 7:54</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Skills Time</h3>
+                <div class="card-meta">5 题 · 3:42</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="book">
+          <h2 class="book-title">LEW 5A</h2>
+          <div class="unit">
+            <div class="unit-title">CH6</div>
+            <div class="grid-cards">
+              <article class="card practice-card">
+                <h3>Practice A</h3>
+                <div class="card-meta">7 题 · 6:23</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Practice B</h3>
+                <div class="card-meta">8 题 · 8:31</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Skills Time</h3>
+                <div class="card-meta">5 题 · 3:52</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="book">
+          <h2 class="book-title">LEW 5B</h2>
+          <div class="unit">
+            <div class="unit-title">CH1</div>
+            <div class="grid-cards">
+              <article class="card practice-card">
+                <h3>Practice A</h3>
+                <div class="card-meta">6 题 · 8:01</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Practice B</h3>
+                <div class="card-meta">8 题 · 9:43</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Skills Time</h3>
+                <div class="card-meta">6 题 · 5:23</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+            </div>
+          </div>
+          <div class="unit">
+            <div class="unit-title">CH2</div>
+            <div class="grid-cards">
+              <article class="card practice-card">
+                <h3>Practice A</h3>
+                <div class="card-meta">8 题 · 6:24</div>
+                <div class="pc-row">
+                  <button class="btn btn--add is-in" disabled>✓ 已在备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Practice B</h3>
+                <div class="card-meta">8 题 · 7:30</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Skills Time</h3>
+                <div class="card-meta">6 题 · 3:52</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+            </div>
+          </div>
+          <div class="unit">
+            <div class="unit-title">CH3</div>
+            <div class="grid-cards">
+              <article class="card practice-card">
+                <h3>Practice A</h3>
+                <div class="card-meta">7 题 · 8:35</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Practice B</h3>
+                <div class="card-meta">8 题 · 6:13</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+              <article class="card practice-card">
+                <h3>Skills Time</h3>
+                <div class="card-meta">3 题 · 4:06</div>
+                <div class="pc-row">
+                  <button class="btn btn--add">＋ 加入备课室</button>
+                  <span class="spacer"></span>
+                  <button class="btn primary">播放</button>
+                  <button class="btn">讲评</button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+      </div><!-- /st-normal -->
+    </div>
+  </main>
+</div>
+</body>
+</html>
