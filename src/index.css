@@ -610,7 +610,13 @@ html:has(.frame--page)::-webkit-scrollbar {
   color: var(--muted);
 }
 
-
+/* 将来若有文字版原文，它是唯一走衬线的地方（课文语料，读起来像书）。
+   现在原文是截图，所以这条规则暂时没有使用者。 */
+.prose {
+  font-family: var(--font-serif);
+  font-size: var(--fs-lg);
+  line-height: var(--lh-loose);
+}
 
 /* ---------------------------------------------------------------- cards */
 
