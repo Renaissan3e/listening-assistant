@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { loadIndex } from "./lib/api";
 import { useToday } from "./lib/today";
 import { ModeSwitch } from "./components/ModeSwitch";
@@ -54,11 +54,17 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError(null);
     loadIndex()
       .then(setItems)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => {
+        setItems(null);
+        setError(e instanceof Error ? e.message : String(e));
+      });
   }, []);
+
+  useEffect(load, [load]);
 
   const navigate = (hash: string) => {
     if (window.location.hash === hash) return;
@@ -79,8 +85,11 @@ export default function App() {
   // 只在换内容时重新挂载（换题号不重挂），用来做过渡动画。
   const pageKey = route.name + ("id" in route ? `:${route.id}` : "");
 
+  // 课堂三页统一走浅色纸面（投影 + 印刷页永远是白的），挂在一处就不会再漏。
+  const forceLight = mode !== null;
+
   return (
-    <div className="app">
+    <div className={`app${forceLight ? " force-light" : ""}`}>
       <header className="topbar">
         <div className="topbar-inner">
           <button className="brand" onClick={() => navigate("#/")}>
@@ -96,6 +105,7 @@ export default function App() {
             </button>
             <button className={`seg-btn${atToday ? " on" : ""}`} onClick={() => navigate("#/today")}>
               备课室
+              {today.ids.length > 0 && <span className="count">{today.ids.length}</span>}
             </button>
             <button className={`seg-btn accent${atPrep ? " on" : ""}`} onClick={() => navigate("#/prep")}>
               素材导入
@@ -121,6 +131,7 @@ export default function App() {
             today={today.ids}
             onNavigate={navigate}
             onAddToToday={today.add}
+            onReload={load}
           />
         )}
         {route.name === "today" && (

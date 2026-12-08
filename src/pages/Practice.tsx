@@ -82,14 +82,14 @@ export function PracticePage({ id, onNavigate }: Props) {
 
   if (error) {
     return (
-      <div className="wrap wide force-light">
+      <div className="frame frame--app">
         <div className="card notice error">{error}</div>
       </div>
     );
   }
   if (!content) {
     return (
-      <div className="wrap wide force-light">
+      <div className="frame frame--app">
         <div className="card notice">正在读取内容…</div>
       </div>
     );
@@ -113,87 +113,89 @@ export function PracticePage({ id, onNavigate }: Props) {
       : audio.problem ?? "音频不可用";
 
   return (
-    <div className="wrap wide practice-wrap force-light">
-      <header className="page-head row-head">
+    <div className="frame frame--app practice-wrap">
+      <header className="frame__head">
         <div>
           <div className="kicker">
             {content.book} · {content.unit}
           </div>
-          <h1 className="title">{content.title}</h1>
-          <p className="sub">{content.subtitle}</p>
+          <h1>{content.title}</h1>
+          {content.subtitle && <p>{content.subtitle}</p>}
         </div>
       </header>
 
-      <div className="stats">
-        <span className="pill">{content.questions.length} 题</span>
-        <span className="pill">{formatTime(content.duration)}</span>
-        <CacheBadge audio={audio} fatal={fatal} />
-      </div>
+      <div className="frame__body">
+        <div className="stats">
+          <span className="pill">{content.questions.length} 题</span>
+          <span className="pill">{formatTime(content.duration)}</span>
+          <CacheBadge audio={audio} fatal={fatal} />
+        </div>
 
-      {notice && <div className={`card notice ${notice.tone}`}>{notice.text}</div>}
+        {notice && <div className={`card notice ${notice.tone}`}>{notice.text}</div>}
 
-      <section className="card player-card">
-        <button
-          className="play-big"
-          onClick={() => toggle(0)}
-          disabled={blocked}
-          title={blocked ? blockedWhy : undefined}
-          aria-label={playing ? "暂停" : blocked ? `不能播放：${blockedWhy}` : "播放"}
-        >
-          <span className="glyph">
-            <Icon name={playing ? "pause" : "play"} size={34} />
-          </span>
-        </button>
+        <section className="card player-card">
+          <button
+            className="play-big"
+            onClick={() => toggle(0)}
+            disabled={blocked}
+            title={blocked ? blockedWhy : undefined}
+            aria-label={playing ? "暂停" : blocked ? `不能播放：${blockedWhy}` : "播放"}
+          >
+            <span className="glyph">
+              <Icon name={playing ? "pause" : "play"} size={34} />
+            </span>
+          </button>
 
-        <div className="player-body">
-          <Progress
-            value={time}
-            max={duration}
-            ticks={ticks}
-            tickLabels={tickLabels}
-            onSeek={(t) => seek(t)}
-            step={10}
-            label="整段进度"
-          />
-          <div className="time-row">
-            <span>{formatTime(time)}</span>
-            <span>{formatTime(duration)}</span>
+          <div className="player-body">
+            <Progress
+              value={time}
+              max={duration}
+              ticks={ticks}
+              tickLabels={tickLabels}
+              onSeek={(t) => seek(t)}
+              step={10}
+              label="整段进度"
+            />
+            <div className="time-row">
+              <span>{formatTime(time)}</span>
+              <span>{formatTime(duration)}</span>
+            </div>
+            <p className="hint">
+              整段播放，含题干和 8 秒答题留白。竖线是每道题的起点，线上数字是题号。
+              {current > 0 && ` 现在在第 ${current} 题。`}
+            </p>
           </div>
-          <p className="hint">
-            整段播放，含题干和 8 秒答题留白。竖线是每道题的起点，线上数字是题号。
-            {current > 0 && ` 现在在第 ${current} 题。`}
-          </p>
+        </section>
+
+        <div className="qstrip" role="group" aria-label="从某一道题开始播">
+          <span className="aside-label">从第几题开始</span>
+          <div className="qstrip-row">
+            {content.questions.map((q) => (
+              <button
+                key={q.no}
+                className={`qbtn${q.no === current ? " active" : ""}`}
+                onClick={() => play(q.from)}
+                disabled={blocked}
+                title={blocked ? blockedWhy : `从第 ${q.no} 题开始播`}
+                aria-label={`从第 ${q.no} 题开始播`}
+              >
+                {q.no}
+              </button>
+            ))}
+          </div>
         </div>
-      </section>
 
-      <div className="qstrip" role="group" aria-label="从某一道题开始播">
-        <span className="aside-label">从第几题开始</span>
-        <div className="qstrip-row">
-          {content.questions.map((q) => (
-            <button
-              key={q.no}
-              className={`qbtn${q.no === current ? " active" : ""}`}
-              onClick={() => play(q.from)}
-              disabled={blocked}
-              title={blocked ? blockedWhy : `从第 ${q.no} 题开始播`}
-              aria-label={`从第 ${q.no} 题开始播`}
-            >
-              {q.no}
-            </button>
-          ))}
+        <div className="practice-actions">
+          <button className="btn primary wide" onClick={() => onNavigate(`#/p/${id}/answers`)}>
+            核对答案
+          </button>
+          <button className="btn" onClick={() => play(0)} disabled={blocked} title={blocked ? blockedWhy : undefined}>
+            从头播放
+          </button>
         </div>
-      </div>
 
-      <div className="practice-actions">
-        <button className="btn primary wide" onClick={() => onNavigate(`#/p/${id}/answers`)}>
-          核对答案
-        </button>
-        <button className="btn" onClick={() => play(0)} disabled={blocked} title={blocked ? blockedWhy : undefined}>
-          从头播放
-        </button>
+        <p className="hint">点大圆键开始 / 暂停。讲评模式播到提示音就停，不会等 8 秒留白。</p>
       </div>
-
-      <p className="hint">点大圆键开始 / 暂停。讲评模式播到提示音就停，不会等 8 秒留白。</p>
     </div>
   );
 }

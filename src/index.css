@@ -131,8 +131,8 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
@@ -199,27 +199,31 @@ button {
   position: sticky;
   top: 0;
   z-index: 30;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: stretch;
   background: color-mix(in srgb, var(--surface) 94%, transparent);
   backdrop-filter: saturate(180%) blur(8px);
   border-bottom: 1px solid var(--line);
 }
 
 .topbar-inner {
-  max-width: 1680px;
+  width: 100%;
+  max-width: var(--frame-max);
   margin: 0 auto;
-  height: 48px;
+  height: 100%;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 0 20px;
+  gap: var(--sp-3);
+  padding-inline: var(--frame-pad);
 }
 
 .brand {
   border: 0;
   background: none;
-  padding: 4px 0;
+  padding: var(--sp-1) 0;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   letter-spacing: 0;
   cursor: pointer;
@@ -240,17 +244,27 @@ button {
 }
 
 .seg-btn {
+  position: relative;
   height: 32px;
-  padding: 0 12px;
+  padding: 0 var(--sp-3);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 400;
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
   transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+/* 顶栏 48px 是 daka 的签名，不能为了命中区把导航撑胖：视觉 32px，命中 44px。 */
+.seg-btn::after {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
 }
 
 .seg-btn:hover {
@@ -279,61 +293,255 @@ button {
 
 /* --------------------------------------------------------------- layout */
 
-.wrap {
+/* 一个外框，宽度和顶栏一致：页面标题永远落在品牌名那条竖线上。 */
+.frame {
   width: 100%;
-  max-width: 1180px;
+  max-width: var(--frame-max);
   margin: 0 auto;
-  padding: 22px 20px 56px;
+  padding-inline: var(--frame-pad);
 }
 
-/* 讲评 / 练习 use the whole panel: a 1920 board should not waste 40% of its
-   width on margins, and the transcript needs the room to be readable. */
-.wrap.wide {
-  max-width: 1840px;
+.frame--page {
+  padding-block: var(--sp-6) var(--sp-14);
 }
 
-.page-head {
-  margin-bottom: 4px;
+/* 课堂三页（练习 / 答案 / 讲评）整页不滚：中间自己滚，操作条贴底。 */
+.frame--app {
+  height: calc(100dvh - var(--topbar-h));
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-block: var(--sp-4) var(--sp-3);
+  overflow: hidden;
 }
 
-.page-head h1 {
-  margin: 0 0 6px;
-  font-size: clamp(22px, 2vw, 26px);
+main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.frame__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-5);
+  min-height: 64px;
+}
+
+.frame--page > .frame__head {
+  align-items: flex-end;
+  margin-bottom: var(--sp-5);
+  min-height: 0;
+}
+
+.frame__head h1 {
+  margin: 0;
+  font-size: var(--fs-xl);
   font-weight: 700;
+  line-height: var(--lh-tight);
   letter-spacing: 0.2px;
-  line-height: 1.3;
 }
 
-.page-head p {
+.frame--page > .frame__head h1 {
+  margin-bottom: var(--sp-1);
+}
+
+.frame__head p {
   margin: 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--fs-sm);
 }
 
-.row-head {
+.frame__body {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
+  flex-direction: column;
+  gap: var(--sp-4);
 }
 
-.title {
-  margin: 6px 0;
-  font-size: clamp(24px, 2.4vw, 30px);
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  line-height: 1.25;
+.frame--app > .frame__body {
+  justify-content: center;
 }
 
-.title.small {
-  font-size: clamp(20px, 1.8vw, 24px);
+.head-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
 }
 
-.sub {
-  margin: 0 0 4px;
+.head-pills {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.head-title {
+  flex: 0 1 380px;
+  min-width: 0;
+}
+
+.head-grid {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.row-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* 贴底操作条：练习 / 答案 / 讲评共用。wrap 是必须的——窄屏上五个按钮排不进一行。 */
+.actionbar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+  min-height: 76px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.actionbar__main {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.actionbar__actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.actionbar__actions .btn {
+  min-height: 52px;
+  padding: 0 var(--sp-5);
+  font-size: var(--fs-md);
+}
+
+.actionbar__actions .btn--play {
+  min-width: 150px;
+  font-size: var(--fs-lg);
+}
+
+.actionbar__next {
+  margin-left: auto;
+}
+
+.actionbar__note {
+  flex: 1 1 100%;
+  font-size: var(--fs-sm);
+  color: var(--warn);
+}
+
+.actionbar__note.bad {
+  color: var(--bad);
+}
+
+/* 空态 / 骨架 / 通用小节标签 */
+.empty {
+  padding: var(--sp-10) var(--sp-6);
+  text-align: center;
+}
+
+.empty b {
+  display: block;
+  margin-bottom: var(--sp-2);
+  font-size: var(--fs-lg);
+  line-height: var(--lh-snug);
+}
+
+.empty p {
+  margin: 0 0 var(--sp-5);
   color: var(--muted);
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: var(--fs-sm);
+}
+
+.empty .btn + .btn {
+  margin-left: var(--sp-2);
+}
+
+.skeleton {
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+
+.label {
+  margin-bottom: var(--sp-3);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* 题号键：讲评页页头和练习页题号条是同一个组件 */
+.qkey {
+  flex: 0 0 auto;
+  min-width: 56px;
+  height: 56px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+}
+
+.qkey:hover {
+  border-color: var(--primary);
+}
+
+.qkey.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.qkey:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 顶栏「备课室」上的条数：课堂上每次都要确认「今天排了几条」 */
+.seg-btn .count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .muted {
@@ -342,9 +550,10 @@ button {
 }
 
 .kicker {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.12em;
+  line-height: var(--lh-snug);
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -359,10 +568,10 @@ button {
 }
 
 .notice {
-  padding: 18px 20px;
+  padding: var(--sp-4) var(--sp-5);
   color: var(--muted);
-  margin-top: 18px;
-  font-size: 14px;
+  margin-top: 0;
+  font-size: var(--fs-sm);
 }
 
 .notice.error {
@@ -383,43 +592,43 @@ button {
   border-color: color-mix(in srgb, var(--warn) 30%, var(--line));
 }
 
-.review-wrap .notice,
-.practice-wrap .notice {
+.frame--app .notice {
   margin-top: 0;
 }
 
 /* -------------------------------------------------------- book / units */
 
 .book {
-  margin-top: 34px;
+  margin-top: var(--sp-10);
 }
 
 .book-title {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 2px;
-  font-size: 17px;
+  gap: var(--sp-3);
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-lg);
   font-weight: 700;
   letter-spacing: 0.2px;
+  line-height: var(--lh-snug);
 }
 
 .book-title::before {
   content: "";
   flex: none;
   width: 4px;
-  height: 17px;
+  height: 18px;
   border-radius: 2px;
   background: var(--primary);
 }
 
 .unit {
-  margin-top: 14px;
+  margin-top: var(--sp-4);
 }
 
 .unit-title {
-  margin-bottom: 8px;
-  font-size: 12.5px;
+  margin-bottom: var(--sp-2);
+  font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--muted);
@@ -429,8 +638,8 @@ button {
 
 .grid-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--sp-3);
   margin-top: 2px;
 }
 
@@ -438,8 +647,8 @@ button {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 13px 14px 12px;
+  gap: var(--sp-1);
+  padding: var(--sp-4);
   transition: box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
 }
@@ -451,10 +660,11 @@ button {
 }
 
 .practice-card h3 {
-  margin: 1px 0 0;
+  margin: 0;
   padding-right: 30px;
-  font-size: 16px;
+  font-size: var(--fs-lg);
   font-weight: 650;
+  line-height: var(--lh-snug);
   letter-spacing: -0.015em;
   white-space: nowrap;
   overflow: hidden;
@@ -463,9 +673,10 @@ button {
 
 .card-meta {
   display: flex;
+  align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -473,9 +684,8 @@ button {
 .pc-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 7px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
 }
 
 .card-actions {
@@ -486,10 +696,10 @@ button {
 }
 
 .card-actions .btn {
-  min-height: 32px;
+  min-height: var(--hit);
   padding: 0 13px;
-  font-size: 13px;
-  border-radius: 8px;
+  font-size: var(--fs-sm);
+  border-radius: var(--radius-sm);
 }
 
 .card-add {
@@ -550,15 +760,16 @@ button {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 42px;
-  padding: 0 16px;
+  min-height: var(--hit);
+  padding: 0 var(--sp-4);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--fg);
-  font-size: 14.5px;
+  font-size: var(--fs-md);
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
   transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease),
     color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
@@ -596,9 +807,10 @@ button {
 }
 
 .btn.icon {
-  width: 42px;
+  width: var(--hit);
+  height: var(--hit);
   padding: 0;
-  font-size: 18px;
+  font-size: var(--fs-lg);
 }
 
 .btn.wide {
@@ -649,12 +861,18 @@ button {
   min-height: 26px;
   padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.pill.on {
+  background: var(--primary-soft);
+  border-color: transparent;
+  color: var(--primary);
 }
 
 .pill.ok {
@@ -724,10 +942,10 @@ button {
 }
 
 .hint {
-  margin: 10px 0 0;
+  margin: var(--sp-3) 0 0;
   color: var(--muted);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
 }
 
 .practice-actions {
@@ -744,19 +962,6 @@ button {
 }
 
 /* --------------------------------------------------------------- review */
-
-.review-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  /* 顶栏现在是 48px 的整条白底（不再是悬浮药丸），这里只留它和一点点边距。
-     整页不滚：中间那块滚动，播放条永远在屏幕底部看得见——教室一体机是
-     触屏，没人会为了够到播放键去翻页。 */
-  height: calc(100dvh - 48px);
-  min-height: 0;
-  padding: 14px 20px 12px;
-  overflow: hidden;
-}
 
 .review-head {
   display: flex;
@@ -852,17 +1057,8 @@ button {
 /* 矮窗口（笔记本、一体机的浏览器带工具栏时）：把页头和播放条各收一点，
    让题号、两张卡片和播放键还是能同时站在屏幕上。 */
 @media (max-height: 720px) {
-  .review-wrap {
-    padding: 10px 14px 10px;
-    gap: 8px;
-  }
-
   .review-head {
     gap: 6px 14px;
-  }
-
-  .review-head .title.small {
-    font-size: 20px;
   }
 
   .qbtn {
@@ -1252,14 +1448,6 @@ button {
     font-size: 13px;
   }
 
-  .wrap {
-    padding: 22px 14px 40px;
-  }
-
-  .review-wrap {
-    padding: 16px 14px 14px;
-  }
-
   .qbtn {
     width: 52px;
     height: 52px;
@@ -1395,29 +1583,14 @@ button {
   gap: 2px;
 }
 
-.mode-btn {
+/* 模式开关比主导航高 4px：它管的是同一条内容的三页，顶栏里单独成组 */
+.seg-btn--mode {
   height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 13.5px;
-  font-weight: 400;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  padding: 0 var(--sp-4);
 }
 
-.mode-btn:hover {
-  background: var(--surface-2);
-  color: var(--primary);
-}
-
-.mode-btn.on {
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-weight: 600;
+.seg-btn--mode::after {
+  inset: -4px -2px;
 }
 
 .sheet-view {

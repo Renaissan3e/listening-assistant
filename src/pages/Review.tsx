@@ -254,14 +254,14 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
 
   if (error) {
     return (
-      <div className="wrap wide force-light">
+      <div className="frame frame--app">
         <div className="card notice error">{error}</div>
       </div>
     );
   }
   if (!content || !question || !range) {
     return (
-      <div className="wrap wide force-light">
+      <div className="frame frame--app">
         <div className="card notice">正在读取内容…</div>
       </div>
     );
@@ -309,13 +309,13 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     : questionLabel(question);
 
   return (
-    <div className="wrap wide review-wrap force-light">
+    <div className="frame frame--app">
       <header className="review-head">
         <div className="review-head-main">
           <div className="kicker">
             {content.book} · {content.unit} · {content.title}
           </div>
-          <h1 className="title small">
+          <h1>
             {headLabel}
             {!whole && <span className="muted"> / 共 {printed ?? total} 题</span>}
           </h1>

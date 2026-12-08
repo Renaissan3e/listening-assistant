@@ -134,8 +134,8 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
   };
 
   return (
-    <div className="wrap">
-      <header className="page-head row-head">
+    <div className="frame frame--page">
+      <header className="frame__head">
         <div>
           <h1>备课室</h1>
           <p>
@@ -145,7 +145,7 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
           </p>
         </div>
         {picked.length > 0 && (
-          <div className="today-actions">
+          <div className="head-actions">
             <button className="btn" onClick={downloadAll} disabled={download?.running}>
               {download?.running
                 ? `预下载中 ${Math.min(download.index + 1, download.total)}/${download.total}`
@@ -184,8 +184,8 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
 
       {picked.length === 0 && (
         <div className="card notice">
-          去 <button className="link" onClick={() => onNavigate("#/")}>素材库</button> 点卡片右上角的
-          ＋，把今天要讲的加进来。
+          去 <button className="link" onClick={() => onNavigate("#/")}>素材库</button> 点卡片上的
+          「加入备课室」，把今天要讲的加进来。
         </div>
       )}
 

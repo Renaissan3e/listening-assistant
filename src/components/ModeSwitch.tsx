@@ -30,7 +30,7 @@ export function ModeSwitch({ id, mode, q = 1 }: Props) {
           key={key}
           role="tab"
           aria-selected={mode === key}
-          className={`mode-btn${mode === key ? " on" : ""}`}
+          className={`seg-btn seg-btn--mode${mode === key ? " on" : ""}`}
           onClick={() => go(targets[key])}
         >
           {LABELS[key]}

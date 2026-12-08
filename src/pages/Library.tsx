@@ -9,9 +9,10 @@ type Props = {
   today: string[];
   onNavigate: (hash: string) => void;
   onAddToToday: (id: string) => void;
+  onReload: () => void;
 };
 
-export function LibraryPage({ items, error, today, onNavigate, onAddToToday }: Props) {
+export function LibraryPage({ items, error, today, onNavigate, onAddToToday, onReload }: Props) {
   const books = useMemo(() => {
     const map = new Map<string, Map<string, Summary[]>>();
     for (const item of items ?? []) {
@@ -26,16 +27,27 @@ export function LibraryPage({ items, error, today, onNavigate, onAddToToday }: P
   }, [items]);
 
   return (
-    <div className="wrap">
-      <header className="page-head">
-        <h1>素材库</h1>
-        <p>
-          按教材和章节分层。挑好练习去「备课室」排今天的顺序。
-          {items ? ` 共 ${items.length} 条。` : ""}
-        </p>
+    <div className="frame frame--page">
+      <header className="frame__head">
+        <div>
+          <h1>素材库</h1>
+          <p>
+            按教材和章节分层。挑好练习去「备课室」排今天的顺序。
+            {items ? ` 共 ${items.length} 条。` : ""}
+          </p>
+        </div>
       </header>
 
-      {error && <div className="card notice error">{error}</div>}
+      {error && (
+        <div className="card notice error">
+          {error}
+          <div>
+            <button className="btn" onClick={onReload}>
+              重新读取
+            </button>
+          </div>
+        </div>
+      )}
       {!items && !error && <div className="card notice">正在读取内容…</div>}
 
       {books.map(([book, units]) => (

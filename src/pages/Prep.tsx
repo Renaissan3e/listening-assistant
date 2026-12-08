@@ -266,7 +266,7 @@ function PublishPanel() {
   const { job, start } = useJob();
   return (
     <div className="prep">
-      <p className="sub">
+      <p>
         把新导入的素材提交到仓库，GitHub Actions 会自动构建发布。国内网络下推送可能要等几十秒。
       </p>
       <div className="prep-actions">
@@ -329,14 +329,16 @@ export function PrepPage() {
 
   if (available === false) {
     return (
-      <div className="wrap">
-        <header className="page-head">
-          <h1>素材导入</h1>
-          <p>识别原文、按停顿拆段、生成播放数据。</p>
+      <div className="frame frame--page">
+        <header className="frame__head">
+          <div>
+            <h1>素材导入</h1>
+            <p>识别原文、按停顿拆段、生成播放数据。</p>
+          </div>
         </header>
         <div className="card wake-card">
           <b>本机服务没有运行</b>
-          <p className="sub">
+          <p>
             导入要用本机的 OCR 和对齐程序。点下面的按钮启动；成功后这个页面会自动刷新，
             直接进到导入界面。
           </p>
@@ -366,10 +368,12 @@ export function PrepPage() {
   }
 
   return (
-    <div className="wrap">
-      <header className="page-head">
-        <h1>素材导入</h1>
-        <p>导入素材、校对原文、发布。</p>
+    <div className="frame frame--page">
+      <header className="frame__head">
+        <div>
+          <h1>素材导入</h1>
+          <p>导入素材、校对原文、发布。</p>
+        </div>
       </header>
 
       <div className="tabs">
