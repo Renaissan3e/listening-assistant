@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Content } from "../types";
 import { loadContent } from "./api";
 
 export function useContent(id: string | null) {
   const [content, setContent] = useState<Content | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
     if (!id) return;
@@ -21,7 +22,10 @@ export function useContent(id: string | null) {
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, nonce]);
 
-  return { content, error };
+  /** 「重新读取」：网络恢复后不用刷新整页。 */
+  const reload = useCallback(() => setNonce((n) => n + 1), []);
+
+  return { content, error, reload };
 }

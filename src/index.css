@@ -338,6 +338,12 @@ main {
   min-height: 0;
 }
 
+/* 讲评页的页头固定 64px：题多只会让题号键横向滑，pane 高度因此恒定 */
+.frame--app > .frame__head {
+  height: 64px;
+  flex-wrap: nowrap;
+}
+
 .frame__head h1 {
   margin: 0;
   font-size: var(--fs-xl);
@@ -386,6 +392,12 @@ main {
 .head-title {
   flex: 0 1 380px;
   min-width: 0;
+}
+
+.head-title h1 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .head-grid {
@@ -963,128 +975,45 @@ main {
 
 /* --------------------------------------------------------------- review */
 
-.review-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  flex-wrap: wrap;
-}
-
-.review-head-main {
-  flex: 0 0 auto;
-  min-width: 0;
-}
-
 .aside-label {
-  margin-bottom: 10px;
+  margin-bottom: var(--sp-3);
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
-.qgrid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.qbtn {
-  width: 64px;
-  height: 56px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--fg);
-  font-size: 19px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
-}
-
-.qbtn:hover {
-  border-color: var(--primary);
-}
-
-.qbtn.active {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--on-primary);
-}
-
-/* ------------------------------------------------------------ transport */
-
-/* 播放条钉在这一列的底部：上面的内容再长，它也不会被挤出屏幕。 */
-.transport {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
-}
-
-.transport-progress {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.transport-actions {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.transport-actions .btn {
-  min-height: 52px;
-  padding: 0 18px;
-  font-size: 16px;
-}
-
-.transport-actions .play-main {
-  min-width: 150px;
-  font-size: 17px;
-}
-
-/* 矮窗口（笔记本、一体机的浏览器带工具栏时）：把页头和播放条各收一点，
+/* 矮窗口（笔记本、一体机的浏览器带工具栏时）：收紧页头、题号键和操作条，
    让题号、两张卡片和播放键还是能同时站在屏幕上。 */
 @media (max-height: 720px) {
-  .review-head {
-    gap: 6px 14px;
-  }
-
-  .qbtn {
-    width: 54px;
-    height: 44px;
-    font-size: 17px;
-  }
-
   .pane {
     min-height: 0;
   }
 
-  .transport {
-    padding: 8px 12px;
-    gap: 6px;
+  .qkey {
+    height: 48px;
+    min-width: 48px;
+    font-size: var(--fs-xl);
   }
 
-  .transport-actions .btn {
+  .pane-head {
+    padding: var(--sp-1) var(--sp-3);
+  }
+
+  .actionbar {
+    min-height: 68px;
+  }
+
+  .actionbar__actions .btn {
     min-height: 48px;
-    padding: 0 16px;
-    font-size: 15px;
+    padding: 0 var(--sp-4);
   }
 
-  .transport-actions .play-main {
+  .actionbar__actions .btn--play {
     min-width: 140px;
-    font-size: 16px;
+    font-size: var(--fs-md);
   }
 }
 
@@ -1093,7 +1022,7 @@ main {
 /* The bar is thin to look at and thick to hit: 10px of paint inside a 34px
    touch target, and it can be dragged. */
 .progress-hit {
-  padding: 12px 0;
+  padding: var(--sp-3) 0;
   touch-action: none;
 }
 
@@ -1104,14 +1033,14 @@ main {
 .progress {
   position: relative;
   height: 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--surface-2);
 }
 
 .progress .fill {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--primary);
 }
 
@@ -1122,7 +1051,7 @@ main {
   height: 22px;
   margin: -11px 0 0 -11px;
   border: 3px solid var(--surface);
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   background: var(--primary);
   box-shadow: var(--shadow-sm);
   pointer-events: none;
@@ -1145,7 +1074,7 @@ main {
   left: 50%;
   margin-bottom: 3px;
   transform: translateX(-50%);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
@@ -1154,8 +1083,8 @@ main {
 .time-row {
   display: flex;
   justify-content: space-between;
-  margin-top: 7px;
-  font-size: 13px;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -1454,16 +1383,6 @@ main {
     font-size: 17px;
   }
 
-  .transport-actions .btn {
-    flex: 1 1 auto;
-    padding: 0 14px;
-  }
-
-  .transport-actions .play-main {
-    flex: 1 1 100%;
-    order: -1;
-  }
-
   .player-card {
     flex-direction: column;
     align-items: stretch;
@@ -1486,53 +1405,60 @@ main {
 
 /* ------------------------------------------------- 讲评：题目 + 原文截图 */
 
+/* 无 sheet 的兜底分支（将来导入一条没有题目页的练习时才会出现） */
 .q-stem {
-  margin: 6px 0 0;
-  font-size: clamp(18px, 1.45vw, 23px);
+  margin: 0;
+  font-size: var(--fs-lg);
   font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: -0.01em;
+  line-height: var(--lh-body);
 }
 
 .q-options {
-  margin: 14px 0 0;
+  margin: var(--sp-4) 0 0;
   padding: 0;
   list-style: none;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 8px 20px;
+  gap: var(--sp-2) var(--sp-5);
 }
 
 .q-options li {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  font-size: 15px;
-  line-height: 1.6;
+  gap: var(--sp-3);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
 }
 
 .q-opt-label {
   flex: 0 0 16px;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--muted);
   text-transform: uppercase;
 }
 
-/* 收起 = 整条收起来，只留标题条。min-height/flex 都是给展开态留的，
-   不在这里清掉的话卡片会剩一块 280px 的空壳。 */
 .zoom-ctl {
   display: flex;
   gap: 2px;
   padding: 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--surface-2);
 }
 
+/* 缩放控件靠右，收起键贴在它右边；没有缩放控件的栏，收起键自己靠右 */
+.pane-head > .zoom-ctl {
+  margin-left: auto;
+}
+
+.zoom-ctl + .pane-toggle {
+  margin-left: var(--sp-2);
+}
+
 .zoom-ctl .seg-btn {
-  height: 36px;
-  padding: 0 13px;
-  font-size: 13px;
+  height: var(--hit);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-sm);
 }
 
 /* 截图：印刷页永远是白底，边框圆角小一号 */
@@ -1540,12 +1466,8 @@ main {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: #ffffff;
-}
-
-.text-body {
-  display: flex;
 }
 
 /* ---------------------------------------------------------- practice qstrip */
@@ -1593,10 +1515,6 @@ main {
   inset: -4px -2px;
 }
 
-.sheet-view {
-  padding: 14px;
-  overflow: auto;
-}
 /* ------------------------------------------------- 讲评：左右两栏同屏 */
 
 /* 左边题目页、右边原文，两栏一起吃掉中间的高度；各自在栏内滚动，
@@ -1604,17 +1522,23 @@ main {
 .panes {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 10px;
+  gap: var(--sp-3);
   flex: 1 1 auto;
   min-height: 0;
 }
 
-.panes.sheet-off {
+.panes[data-sheet="off"] {
   grid-template-columns: 118px minmax(0, 1fr);
 }
 
-.panes.text-off {
+.panes[data-text="off"] {
   grid-template-columns: minmax(0, 1fr) 118px;
+}
+
+/* 双收起在 JS 层已经不可能发生；这条是 CSS 层的兜底 */
+.panes[data-sheet="off"][data-text="off"] {
+  grid-template-columns: 118px 118px;
+  justify-content: space-between;
 }
 
 .pane {
@@ -1629,17 +1553,17 @@ main {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px 8px 14px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);
   border-bottom: 1px solid var(--line);
 }
 
 .pane-title {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--sp-3);
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -1657,12 +1581,14 @@ main {
 
 .pane-toggle {
   margin-left: auto;
-  padding: 4px 8px;
+  min-height: var(--hit);
+  min-width: 64px;
+  padding: 0 var(--sp-3);
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--primary);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -1672,7 +1598,7 @@ main {
   background: var(--primary-soft);
 }
 
-/* 收起的那一栏：只留「展开」，竖着放，省地方 */
+/* 收起的那一栏：118px 窄边，竖排标签告诉老师收的是哪一栏 */
 .pane.is-off {
   justify-content: flex-start;
 }
@@ -1681,39 +1607,43 @@ main {
   flex: 1;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 10px;
-  padding: 12px 8px;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-2);
   border-bottom: 0;
 }
 
 .pane.is-off .pane-title {
+  display: block;
+  writing-mode: vertical-rl;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.pane.is-off .pane-title::before {
   display: none;
 }
 
 .pane.is-off .pane-toggle {
   margin: 0;
+  min-width: 88px;
 }
 
 .pane-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: 12px 14px 14px;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
 }
 
 .question-body {
-  padding: 14px 16px;
-}
-
-.pane-text .pane-body {
-  padding: 10px 12px 12px;
+  padding: var(--sp-4);
 }
 
 /* 窄窗口（笔记本半边、平板）：两栏改上下，仍然不整页滑 */
 @media (max-width: 1100px) {
   .panes,
-  .panes.sheet-off,
-  .panes.text-off {
+  .panes[data-sheet="off"],
+  .panes[data-text="off"] {
     display: flex;
     flex-direction: column;
   }
@@ -1724,5 +1654,19 @@ main {
 
   .pane.is-off {
     flex: 0 0 auto;
+  }
+
+  .frame--app > .frame__head {
+    flex-wrap: wrap;
+    height: auto;
+  }
+
+  .head-title {
+    flex: 1 1 100%;
+  }
+
+  .head-grid {
+    flex: 1 1 100%;
+    justify-content: flex-start;
   }
 }

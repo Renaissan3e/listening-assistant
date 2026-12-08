@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Progress } from "../components/Progress";
 import { Icon } from "../components/Icon";
-import { audioUrl, formatTime, loadIndex } from "../lib/api";
+import { audioUrl, formatTime } from "../lib/api";
 import { useCachedAudio } from "../lib/useCachedAudio";
 import { useContent } from "../lib/useContent";
 import { usePlayer } from "../lib/usePlayer";
-import { useToday } from "../lib/today";
+import { useNextItem } from "../lib/nextItem";
 import { useShotFollow } from "../lib/shotRows";
-import { gridLabel, isWholePassage, printedTotal, questionLabel } from "../lib/covers";
+import { gridLabel, isWholePassage, questionLabel } from "../lib/covers";
 import { lineText } from "../lib/lines";
-import type { Summary } from "../types";
 
 type Props = {
   id: string;
@@ -18,6 +17,9 @@ type Props = {
 };
 
 type Range = { from: number; to: number };
+
+/** Which pane, if any, is folded away. Collapsing one always opens the other. */
+type Off = "none" | "sheet" | "text";
 
 type Saved = { q: number; time: number; showText: boolean };
 type Store = Record<string, Saved>;
@@ -46,15 +48,13 @@ function writeSaved(id: string, saved: Saved) {
 }
 
 export function ReviewPage({ id, q, onNavigate }: Props) {
-  const { content, error } = useContent(id);
+  const { content, error, reload } = useContent(id);
   const audio = useCachedAudio(content ? audioUrl(content.audio) : null);
   const player = usePlayer(audio.url);
   const { time, playing, error: playError, fatal, toggle, play, pause, seek } = player;
-  const [showText, setShowText] = useState(true);
-  const [showSheet, setShowSheet] = useState(true);
+  const [off, setOff] = useState<Off>("none");
   const [zoom, setZoom] = useState(1);
-  const [items, setItems] = useState<Summary[] | null>(null);
-  const today = useToday();
+  const nextItem = useNextItem(id);
 
   const question = content?.questions.find((item) => item.no === q) ?? content?.questions[0];
   const total = content?.questions.length ?? 0;
@@ -110,6 +110,10 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     [id, locate, onNavigate, question, total],
   );
 
+  // 收起一栏就把另一栏展开：两栏同时收起在状态上不可能发生。
+  const toggleSheet = () => setOff((v) => (v === "sheet" ? "none" : "sheet"));
+  const toggleText = () => setOff((v) => (v === "text" ? "none" : "text"));
+
   // ── resume after a reload or a crash ──────────────────────────────────────
   const restoreRef = useRef<number | null>(null);
   const entered = useRef(false);
@@ -117,16 +121,16 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   useEffect(() => {
     const saved = readStore()[id];
     if (!saved) return;
-    setShowText(saved.showText !== false);
+    setOff(saved.showText === false ? "text" : "none");
     restoreRef.current = saved.q === q ? saved.time : null;
     // Only when the exercise changes; question changes keep the live state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const latest = useRef({ id, q, time, showText });
+  const latest = useRef({ id, q, time, showText: true });
 
   useEffect(() => {
-    latest.current = { id, q, time, showText };
+    latest.current = { id, q, time, showText: off !== "text" };
   });
 
   const flush = useCallback(() => {
@@ -138,7 +142,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   // are written straight away; only the playhead is throttled.
   useEffect(() => {
     flush();
-  }, [id, q, showText, flush]);
+  }, [id, q, off, flush]);
 
   useEffect(() => {
     const handle = window.setTimeout(flush, 250);
@@ -222,30 +226,6 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [content, go, pushDigit, question, range, toggle]);
 
-  // ── today's list, for the "next exercise" button ──────────────────────────
-  useEffect(() => {
-    let alive = true;
-    loadIndex()
-      .then((list) => {
-        if (alive) setItems(list);
-      })
-      .catch(() => {
-        if (alive) setItems([]);
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const nextItem = useMemo(() => {
-    if (!items) return null;
-    const list = today.ids
-      .map((each) => items.find((item) => item.id === each))
-      .filter((item): item is Summary => Boolean(item));
-    const at = list.findIndex((item) => item.id === id);
-    return at >= 0 && at + 1 < list.length ? list[at + 1] : null;
-  }, [items, today.ids, id]);
-
   // ── screenshot follow ─────────────────────────────────────────────────────
   const bodyRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -255,14 +235,43 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   if (error) {
     return (
       <div className="frame frame--app">
-        <div className="card notice error">{error}</div>
+        <div className="card notice error">
+          {error}
+          <div>
+            <button className="btn" onClick={reload}>
+              重新读取
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
   if (!content || !question || !range) {
     return (
       <div className="frame frame--app">
-        <div className="card notice">正在读取内容…</div>
+        <header className="frame__head">
+          <div className="head-title">
+            <div className="skeleton" style={{ width: "180px", height: "12px" }} />
+            <div className="skeleton" style={{ width: "260px", height: "26px", marginTop: "8px" }} />
+          </div>
+          <div className="head-grid">
+            {Array.from({ length: 8 }, (_, i) => (
+              <div className="skeleton" key={i} style={{ width: "56px", height: "56px" }} />
+            ))}
+          </div>
+        </header>
+        <div className="panes">
+          <section className="card pane pane-sheet">
+            <div className="pane-body">
+              <div className="skeleton" style={{ height: "100%" }} />
+            </div>
+          </section>
+          <section className="card pane pane-text">
+            <div className="pane-body">
+              <div className="skeleton" style={{ height: "100%" }} />
+            </div>
+          </section>
+        </div>
       </div>
     );
   }
@@ -289,7 +298,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   const blockedWhy = fatal
     ? playError ?? "音频不可用"
     : downloading
-      ? "音频还在下载"
+      ? `音频还在下载 ${Math.round(audio.progress * 100)}%`
       : audio.problem ?? "音频不可用";
   const playLabel = downloading
     ? `下载中 ${Math.round(audio.progress * 100)}%`
@@ -299,69 +308,60 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
         ? "再播一遍"
         : "播放";
 
-
-  // A pause that covers several printed questions is labelled with the printed
-  // numbers, so the count on screen is the count on the student's page.
   const whole = isWholePassage(content.questions);
-  const printed = printedTotal(content.questions);
-  const headLabel = whole
-    ? `整篇访谈（印刷${questionLabel(question)}）`
-    : questionLabel(question);
+  const sheetLabel = whole
+    ? "题目页（含答案）· 整篇"
+    : question.covers && question.covers.length > 1
+      ? `题目页（含答案）· ${questionLabel(question)}`
+      : "题目页（含答案）";
+  const headLabel = whole ? "整篇访谈" : questionLabel(question);
 
   return (
     <div className="frame frame--app">
-      <header className="review-head">
-        <div className="review-head-main">
+      <header className="frame__head">
+        <div className="head-title">
           <div className="kicker">
-            {content.book} · {content.unit} · {content.title}
+            {content.book} · {content.unit}
           </div>
-          <h1>
-            {headLabel}
-            {!whole && <span className="muted"> / 共 {printed ?? total} 题</span>}
-          </h1>
+          <h1 title={content.title}>{content.title}</h1>
         </div>
 
-        <div className="qgrid">
+        <div className="head-grid" role="group" aria-label="题号">
           {content.questions.map((item) => (
             <button
               key={item.no}
-              className={`qbtn${item.no === question.no ? " active" : ""}`}
+              className={`qkey${item.no === question.no ? " active" : ""}`}
               onClick={() => go(item.no)}
               aria-label={questionLabel(item)}
+              aria-current={item.no === question.no ? "step" : undefined}
             >
               {gridLabel(item)}
             </button>
           ))}
         </div>
-
-        {nextItem && (
-          <button
-            className="btn small next-item"
-            onClick={() => onNavigate(`#/p/${nextItem.id}/q/1`)}
-            title={`下一条：${nextItem.book} · ${nextItem.unit} · ${nextItem.title}`}
-          >
-            下一条 <Icon name="next" size={16} />
-          </button>
-        )}
       </header>
 
-      <div className={`panes${showSheet ? "" : " sheet-off"}${showText ? "" : " text-off"}`}>
+      <div
+        className="panes"
+        data-sheet={off === "sheet" ? "off" : "on"}
+        data-text={off === "text" ? "off" : "on"}
+      >
         {content.sheet ? (
-          <section className={`card pane pane-sheet${showSheet ? "" : " is-off"}`}>
+          <section className={`card pane pane-sheet${off === "sheet" ? " is-off" : ""}`}>
             <header className="pane-head">
-              <span className="pane-title">题目页（含答案）</span>
+              <span className="pane-title">{sheetLabel}</span>
               <button
                 className="pane-toggle"
-                onClick={() => setShowSheet((v) => !v)}
-                aria-expanded={showSheet}
+                onClick={toggleSheet}
+                aria-expanded={off !== "sheet"}
               >
-                {showSheet ? "收起" : "展开"}
+                {off === "sheet" ? "展开" : "收起"}
               </button>
             </header>
-            {showSheet && (
+            {off !== "sheet" && (
               <div className="pane-body">
                 <img
-                  className="sheet-img"
+                  className="shot"
                   src={new URL(content.sheet.image, document.baseURI).href}
                   alt="练习册题目页，答案已标出"
                 />
@@ -395,10 +395,10 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
           )
         )}
 
-        <section className={`card pane pane-text${showText ? "" : " is-off"}`}>
+        <section className={`card pane pane-text${off === "text" ? " is-off" : ""}`}>
           <header className="pane-head">
             <span className="pane-title">听力原文</span>
-            {showText && shot && (
+            {off !== "text" && shot && (
               <div className="zoom-ctl" role="group" aria-label="原文大小">
                 {[1, 1.5, 2].map((value) => (
                   <button
@@ -415,14 +415,14 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
             )}
             <button
               className="pane-toggle"
-              onClick={() => setShowText((v) => !v)}
-              aria-expanded={showText}
+              onClick={toggleText}
+              aria-expanded={off !== "text"}
             >
-              {showText ? "收起" : "展开"}
+              {off === "text" ? "展开" : "收起"}
             </button>
           </header>
 
-          {showText ? (
+          {off !== "text" ? (
             shot ? (
               <div className="pane-body" ref={bodyRef}>
                 <svg
@@ -442,7 +442,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
                 </svg>
               </div>
             ) : (
-              <div className="pane-body text-body">
+              <div className="pane-body">
                 <p className="hint">这条练习没有原文区域。</p>
               </div>
             )
@@ -450,8 +450,8 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
         </section>
       </div>
 
-      <div className="transport">
-        <div className="transport-progress">
+      <div className="actionbar">
+        <div className="actionbar__main">
           <Progress
             value={position}
             max={length}
@@ -464,7 +464,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
           </div>
         </div>
 
-        <div className="transport-actions">
+        <div className="actionbar__actions">
           <button
             className="btn"
             onClick={() => go(question.no - 1)}
@@ -473,10 +473,10 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
             <Icon name="prev" size={20} /> 上一题
           </button>
           <button
-            className="btn primary play-main"
+            className="btn primary btn--play"
             onClick={() => toggle(range.from, range.to)}
             disabled={blocked}
-            title={blocked ? blockedWhy : undefined}
+            aria-label={blocked ? `不能播放：${blockedWhy}` : playLabel}
           >
             <Icon name={playing ? "pause" : "play"} size={20} />
             {playLabel}
@@ -497,6 +497,20 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
             下一题 <Icon name="next" size={20} />
           </button>
         </div>
+
+        {nextItem && (
+          <div className="actionbar__next">
+            <button
+              className="btn ghost"
+              onClick={() => onNavigate(`#/p/${nextItem.id}/q/1`)}
+              title={`下一条：${nextItem.book} · ${nextItem.unit} · ${nextItem.title}`}
+            >
+              下一条 · {nextItem.title} <Icon name="next" size={18} />
+            </button>
+          </div>
+        )}
+
+        {blocked && <div className="actionbar__note">不能播放：{blockedWhy}</div>}
       </div>
     </div>
   );
