@@ -170,15 +170,14 @@ button {
   }
 }
 
-/* 换页面 / 换模式时淡入一下，别让整屏内容突然跳出来 */
+/* 换页面 / 换模式时淡入一下，别让整屏内容突然跳出来。
+   只动透明度：位移会在动画那一帧把页面撑高 6px，课堂页会闪一下滚动条。 */
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 
@@ -191,6 +190,32 @@ button {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+}
+
+/* 全局提示：固定在右上角——全站唯一长期空着的区域，不会盖住题号键 */
+.toast {
+  position: fixed;
+  top: calc(var(--topbar-h) + var(--sp-2));
+  right: var(--frame-pad);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  width: max-content;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: var(--sp-4) var(--sp-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-lg);
+  font-size: var(--fs-sm);
+}
+
+.toast.is-error {
+  color: var(--bad);
+  background: var(--bad-soft);
+  border-color: color-mix(in srgb, var(--bad) 25%, var(--line));
 }
 
 /* --------------------------------------------------------------- topbar */
@@ -321,6 +346,17 @@ main {
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* 会滚的页面页把滚动条藏掉：15px 的经典滚动条会把标题从 140 推到 133，
+   六页就不在同一条竖线上了。滚轮 / 触屏 / 键盘照常滚。 */
+html:has(.frame--page) {
+  scrollbar-width: none;
+}
+
+html:has(.frame--page)::-webkit-scrollbar {
+  width: 0;
+  height: 0;
 }
 
 .frame__head {
@@ -574,6 +610,8 @@ main {
   color: var(--muted);
 }
 
+
+
 /* ---------------------------------------------------------------- cards */
 
 .card {
@@ -810,11 +848,6 @@ main {
   font-size: var(--fs-lg);
 }
 
-.btn.wide {
-  width: 100%;
-  margin-top: 12px;
-}
-
 .btn:disabled {
   opacity: 0.45;
   cursor: default;
@@ -823,18 +856,6 @@ main {
 .play-big:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--primary);
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-thickness: 1.5px;
 }
 
 /* --------------------------------------------------------------- pills */
@@ -944,6 +965,15 @@ main {
 /* 矮窗口（笔记本、一体机的浏览器带工具栏时）：收紧页头、题号键和操作条，
    让题号、两张卡片和播放键还是能同时站在屏幕上。 */
 @media (max-height: 720px) {
+  .frame--app {
+    padding-block: var(--sp-3) var(--sp-2);
+    gap: var(--sp-2);
+  }
+
+  .frame--app > .frame__head {
+    height: 56px;
+  }
+
   .pane {
     min-height: 0;
   }
@@ -1373,25 +1403,56 @@ main {
 
 /* ---------------------------------------------------------- responsive */
 
+/* D 档：手机。顶栏导航横向滑，不换行；操作条两行。 */
 @media (max-width: 640px) {
-  .topbar {
-    width: calc(100% - 16px);
+  :root {
+    --frame-pad: 14px;
+  }
+
+  .frame--page {
+    padding-block: var(--sp-5) var(--sp-10);
   }
 
   .topbar-inner {
-    height: 46px;
-    padding: 0 4px 0 12px;
-    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
-  .brand {
-    font-size: 14px;
+  .frame--page > .frame__head {
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  .seg-btn {
-    height: 34px;
-    padding: 0 11px;
-    font-size: 13px;
+  .grid-cards,
+  .skeleton-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .actionbar__main {
+    flex: 1 1 100%;
+  }
+
+  .actionbar__actions {
+    flex: 1 1 100%;
+  }
+
+  .actionbar__actions .btn {
+    flex: 1 1 auto;
+    padding: 0 var(--sp-4);
+  }
+
+  .actionbar__actions .btn--play {
+    flex: 1 1 100%;
+    order: -1;
+  }
+
+  .actionbar__next {
+    margin-left: 0;
+    flex: 1 1 100%;
+  }
+
+  .actionbar__next .btn {
+    width: 100%;
   }
 
   .player-card {
@@ -1411,6 +1472,10 @@ main {
   .row-actions {
     width: 100%;
     justify-content: flex-end;
+  }
+
+  .prep-row {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -1650,6 +1715,16 @@ main {
 
   .pane.is-off {
     flex: 0 0 auto;
+  }
+
+  /* 窄屏上练习页的内容比一屏高：让中间那块自己滚，别裁掉题号键 */
+  .frame--app > .frame__body {
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+
+  .practice-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .frame--app > .frame__head {

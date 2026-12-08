@@ -47,24 +47,7 @@ function CacheNotices() {
   const notice = useSyncExternalStore(subscribeNotice, getNotice);
   if (!notice) return null;
   return (
-    <div
-      role="alert"
-      className={`card notice${notice.tone === "error" ? " error" : ""}`}
-      style={{
-        position: "fixed",
-        top: "78px",
-        left: "50%",
-        transform: "translateX(-50%)",
-        zIndex: 60,
-        width: "max-content",
-        maxWidth: "min(760px, calc(100vw - 32px))",
-        marginTop: 0,
-        display: "flex",
-        alignItems: "center",
-        gap: "14px",
-        boxShadow: "var(--shadow-lg)",
-      }}
-    >
+    <div role="alert" className={`toast${notice.tone === "error" ? " is-error" : ""}`}>
       <span>{notice.text}</span>
       <button className="btn ghost icon" onClick={dismissNotice} aria-label="知道了">
         ×
