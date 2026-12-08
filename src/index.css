@@ -1015,66 +1015,128 @@ main {
 
 .progress .tick {
   position: absolute;
-  top: -3px;/* ---------------------------------------------------------------- prep */
-
-.tabs {
-  display: flex;
-  gap: 8px;
-  margin: 18px 0 20px;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--fg);
+  opacity: 0.55;
 }
 
-.tab {
-  height: 38px;
-  padding: 0 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface);
+.progress .tick-label {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  margin-bottom: 3px;
+  transform: translateX(-50%);
+  font-size: var(--fs-xs);
+  font-weight: 700;
   color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
+  white-space: nowrap;
 }
 
-.tab.on {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--on-primary);
+.time-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
-.prep {
+/* --------------------------------------------------------------- today */
+
+.today-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  max-width: 760px;
+  gap: var(--sp-3);
+  max-width: var(--col-list);
+}
+
+.today-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+}
+
+.order {
+  flex: 0 0 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.today-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.today-title {
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  line-height: var(--lh-snug);
+}
+
+/* ---------------------------------------------------------------- prep */
+
+.seg-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  margin-bottom: var(--sp-5);
+}
+
+.seg-btn--tab {
+  height: var(--hit);
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-md);
+}
+
+/* 表单在左（760），流程说明在右：第一次用的人正好需要知道「要选两个文件」 */
+.prep-grid {
+  display: grid;
+  grid-template-columns: minmax(0, var(--col-form)) minmax(0, 1fr);
+  gap: var(--sp-6);
+  align-items: start;
 }
 
 .prep-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--sp-4);
 }
 
 .prep-row {
   display: grid;
   grid-template-columns: 1fr 120px 1fr;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .field label {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--muted);
 }
 
 .field input {
-  height: 44px;
-  padding: 0 14px;
+  height: var(--hit);
+  padding: 0 var(--sp-4);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -1088,7 +1150,7 @@ main {
 }
 
 .dropzone {
-  height: 60px;
+  height: 64px;
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
@@ -1111,19 +1173,51 @@ main {
 .prep-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
+}
+
+/* 说明列：一个卡片，四步 + 连接状态 */
+.prep-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+}
+
+.prep-guide ol {
+  margin: 0;
+  padding-left: var(--sp-5);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.prep-guide li {
+  margin-bottom: var(--sp-2);
+}
+
+.prep-guide .hint {
+  margin: 0;
+}
+
+.skeleton-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  max-width: var(--col-form);
 }
 
 .log {
   max-height: 240px;
   overflow: auto;
-  padding: 12px 14px;
+  padding: var(--sp-3) var(--sp-4);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   line-height: 1.75;
   white-space: pre-wrap;
 }
@@ -1131,14 +1225,14 @@ main {
 .prep-check {
   display: grid;
   grid-template-columns: 244px minmax(0, 1fr);
-  gap: 18px;
+  gap: var(--sp-5);
   align-items: start;
 }
 
 .check-list {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--sp-1);
   max-height: 70vh;
   overflow: auto;
 }
@@ -1148,12 +1242,13 @@ main {
   flex-direction: column;
   gap: 2px;
   align-items: flex-start;
-  padding: 9px 11px;
+  min-height: var(--hit);
+  padding: var(--sp-2) var(--sp-3);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--fg);
-  font-size: 13.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -1169,33 +1264,33 @@ main {
 }
 
 .check-item .muted {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 500;
 }
 
 .check-editor {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
 }
 
 .editor {
   width: 100%;
   min-height: 420px;
-  padding: 16px 18px;
+  padding: var(--sp-4) var(--sp-5);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--fg);
   font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-size: var(--fs-sm);
   line-height: 1.8;
   resize: vertical;
 }
@@ -1206,16 +1301,74 @@ main {
   box-shadow: 0 0 0 3px var(--primary-soft);
 }
 
+/* 发布页：范围必须写清，这是全站唯一直接 push main 的动作 */
+.publish {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  max-width: var(--col-form);
+  padding: var(--sp-5) var(--sp-6);
+}
+
+.publish p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.publish code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+}
+
+.publish-list {
+  margin: 0;
+  padding-left: var(--sp-5);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.publish-list li {
+  margin-bottom: var(--sp-1);
+}
+
+.publish-list .muted {
+  margin-right: var(--sp-2);
+  font-size: var(--fs-xs);
+}
+
 .wake-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sp-3);
   max-width: 640px;
-  padding: 22px 24px;
+  padding: var(--sp-5) var(--sp-6);
 }
 
 .wake-card b {
-  font-size: 16px;
+  font-size: var(--fs-lg);
+}
+
+.wake-card p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+/* 窄窗口：表单和说明列改上下 */
+@media (max-width: 1100px) {
+  .prep-grid,
+  .prep-check {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .check-list {
+    max-height: 34vh;
+  }
 }
 
 /* ---------------------------------------------------------- responsive */
