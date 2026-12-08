@@ -1490,14 +1490,6 @@ main {
   margin-top: 14px;
 }
 
-.sheet-img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 8px;
-  background: #ffffff;
-}
-
 /* ------------------------------------------------------------- 模式切换 */
 
 .mode-switch {
