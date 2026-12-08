@@ -377,7 +377,9 @@ main {
 .head-actions {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--sp-2);
 }
 
@@ -413,7 +415,9 @@ main {
 .row-actions {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--sp-2);
 }
 
@@ -794,6 +798,11 @@ main {
   border-color: transparent;
 }
 
+/* 不可撤销的动作走到第二步时用红色文字（移出、清空） */
+.btn.bad {
+  color: var(--bad);
+}
+
 .btn.icon {
   width: var(--hit);
   height: var(--hit);
@@ -1006,81 +1015,7 @@ main {
 
 .progress .tick {
   position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 2px;
-  background: var(--fg);
-  opacity: 0.55;
-}
-
-.progress .tick-label {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  margin-bottom: 3px;
-  transform: translateX(-50%);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.time-row {
-  display: flex;
-  justify-content: space-between;
-  margin-top: var(--sp-2);
-  font-size: var(--fs-sm);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-/* --------------------------------------------------------------- today */
-
-.today-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 22px;
-}
-
-.today-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 14px 18px;
-}
-
-.order {
-  flex: 0 0 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.today-main {
-  flex: 1;
-  min-width: 0;
-}
-
-.today-title {
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.today-actions {
-  display: flex;
-  gap: 8px;
-}
-
-/* ---------------------------------------------------------------- prep */
+  top: -3px;/* ---------------------------------------------------------------- prep */
 
 .tabs {
   display: flex;
@@ -1320,7 +1255,7 @@ main {
     flex-wrap: wrap;
   }
 
-  .today-actions {
+  .row-actions {
     width: 100%;
     justify-content: flex-end;
   }

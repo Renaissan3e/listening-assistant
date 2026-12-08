@@ -40,10 +40,18 @@ type Download = {
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+/** "27 分 12 秒"——老师排课要的是「这一节够不够」 */
+function totalTime(seconds: number): string {
+  const total = Math.round(seconds);
+  return `${Math.floor(total / 60)} 分 ${total % 60} 秒`;
+}
+
 export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props) {
   const [order, setOrder] = useState<string[]>(readOrder);
   const [cached, setCached] = useState<Record<string, boolean>>({});
   const [download, setDownload] = useState<Download | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const orderedIds = useMemo(() => {
     const inList = new Set(today);
@@ -78,6 +86,19 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
   useEffect(() => {
     void refreshCached(picked);
   }, [picked, refreshCached]);
+
+  // 两步确认：触屏上误触率远高于鼠标，而「移出」不可撤销。
+  useEffect(() => {
+    if (!confirmRemove) return;
+    const timer = window.setTimeout(() => setConfirmRemove(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [confirmRemove]);
+
+  useEffect(() => {
+    if (!confirmClear) return;
+    const timer = window.setTimeout(() => setConfirmClear(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [confirmClear]);
 
   const move = (id: string, delta: number) => {
     const index = orderedIds.indexOf(id);
@@ -133,6 +154,9 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
     });
   };
 
+  const cachedCount = picked.filter((item) => cached[item.id]).length;
+  const seconds = picked.reduce((sum, item) => sum + item.duration, 0);
+
   return (
     <div className="frame frame--page">
       <header className="frame__head">
@@ -140,20 +164,44 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
           <h1>备课室</h1>
           <p>
             {picked.length
-              ? `共 ${picked.length} 条，按顺序上课。用 ↑ ↓ 调顺序。`
+              ? `共 ${picked.length} 条 · 合计 ${totalTime(seconds)} · 已缓存 ${cachedCount}/${picked.length}`
               : "把今天要讲的练习排好队，一键开始。"}
           </p>
         </div>
         {picked.length > 0 && (
           <div className="head-actions">
+            <button className="btn primary" onClick={() => onNavigate(`#/p/${picked[0].id}`)}>
+              开始上课 · {picked[0].title}
+            </button>
             <button className="btn" onClick={downloadAll} disabled={download?.running}>
               {download?.running
                 ? `预下载中 ${Math.min(download.index + 1, download.total)}/${download.total}`
                 : "预下载全部音频"}
             </button>
-            <button className="btn ghost" onClick={onClear} disabled={download?.running}>
-              清空
-            </button>
+            {confirmClear ? (
+              <>
+                <button
+                  className="btn ghost bad"
+                  onClick={() => {
+                    setConfirmClear(false);
+                    onClear();
+                  }}
+                >
+                  确认清空全部
+                </button>
+                <button className="btn ghost" onClick={() => setConfirmClear(false)}>
+                  取消
+                </button>
+              </>
+            ) : (
+              <button
+                className="btn ghost"
+                onClick={() => setConfirmClear(true)}
+                disabled={download?.running}
+              >
+                清空
+              </button>
+            )}
           </div>
         )}
       </header>
@@ -183,69 +231,83 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
       )}
 
       {picked.length === 0 && (
-        <div className="card notice">
-          去 <button className="link" onClick={() => onNavigate("#/")}>素材库</button> 点卡片上的
-          「加入备课室」，把今天要讲的加进来。
+        <div className="card empty">
+          <b>今天还没有排练习</b>
+          <p>在素材库里挑几条，点「加入备课室」，它们会按加入的顺序排在这里。</p>
+          <button className="btn primary" onClick={() => onNavigate("#/")}>
+            去素材库
+          </button>
         </div>
       )}
 
-      <div className="today-list">
-        {picked.map((item, i) => (
-          <div className="card today-row" key={item.id}>
-            <span className="order">{i + 1}</span>
-            <div className="today-main">
-              <div className="kicker">
-                {item.book} · {item.unit}
+      {picked.length > 0 && (
+        <div className="today-list">
+          {picked.map((item, i) => (
+            <div className="card today-row" key={item.id}>
+              <span className="order">{i + 1}</span>
+              <div className="today-main">
+                <div className="kicker">
+                  {item.book} · {item.unit}
+                </div>
+                <div className="today-title">{item.title}</div>
+                <div className="card-meta">
+                  <span>{item.questionCount} 题</span>
+                  <span>·</span>
+                  <span>{formatTime(item.duration)}</span>
+                  {cached[item.id] !== undefined && (
+                    <span className={`pill${cached[item.id] ? " ok" : ""}`}>
+                      {cached[item.id] ? "已缓存" : "未缓存"}
+                    </span>
+                  )}
+                </div>
               </div>
-              <div className="today-title">{item.title}</div>
-              <div className="card-meta">
-                <span>{item.questionCount} 题</span>
-                <span>·</span>
-                <span>{formatTime(item.duration)}</span>
-                {cached[item.id] !== undefined && (
-                  <span className={`pill${cached[item.id] ? " ok" : ""}`}>
-                    {cached[item.id] ? "已缓存" : "未缓存"}
-                  </span>
+              <div className="row-actions">
+                <button
+                  className="btn ghost icon"
+                  aria-label="上移"
+                  disabled={i === 0}
+                  onClick={() => move(item.id, -1)}
+                >
+                  ↑
+                </button>
+                <button
+                  className="btn ghost icon"
+                  aria-label="下移"
+                  disabled={i === picked.length - 1}
+                  onClick={() => move(item.id, 1)}
+                >
+                  ↓
+                </button>
+                <button className="btn primary" onClick={() => onNavigate(`#/p/${item.id}`)}>
+                  练习
+                </button>
+                <button className="btn" onClick={() => onNavigate(`#/p/${item.id}/q/1`)}>
+                  讲评
+                </button>
+                {confirmRemove === item.id ? (
+                  <>
+                    <button
+                      className="btn ghost bad"
+                      onClick={() => {
+                        setConfirmRemove(null);
+                        onRemove(item.id);
+                      }}
+                    >
+                      确认移出
+                    </button>
+                    <button className="btn ghost" onClick={() => setConfirmRemove(null)}>
+                      取消
+                    </button>
+                  </>
+                ) : (
+                  <button className="btn ghost" onClick={() => setConfirmRemove(item.id)}>
+                    <Icon name="close" size={16} /> 移出
+                  </button>
                 )}
               </div>
             </div>
-            <div className="today-actions">
-              <button
-                className="btn ghost icon"
-                title="上移"
-                aria-label="上移"
-                disabled={i === 0}
-                onClick={() => move(item.id, -1)}
-              >
-                ↑
-              </button>
-              <button
-                className="btn ghost icon"
-                title="下移"
-                aria-label="下移"
-                disabled={i === picked.length - 1}
-                onClick={() => move(item.id, 1)}
-              >
-                ↓
-              </button>
-              <button className="btn primary" onClick={() => onNavigate(`#/p/${item.id}`)}>
-                练习
-              </button>
-              <button className="btn" onClick={() => onNavigate(`#/p/${item.id}/q/1`)}>
-                讲评
-              </button>
-              <button className="btn ghost icon" title="移出清单" onClick={() => onRemove(item.id)}>
-                <Icon name="close" size={16} />
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {picked.length > 0 && (
-        <button className="btn primary wide" onClick={() => onNavigate(`#/p/${picked[0].id}`)}>
-          开始上课 · {picked[0].title}
-        </button>
+          ))}
+        </div>
       )}
     </div>
   );
