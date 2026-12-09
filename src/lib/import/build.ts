@@ -8,8 +8,8 @@
  */
 import type { Content, Question, Shot } from "../../types";
 import type { LocalFiles } from "../localStore";
-import { analyseFile, type AudioAnalysis } from "./audio";
-import { imageSize, recognizePage } from "./ocr";
+import { analyseFile, type AudioAnalysis, type Cut } from "./audio";
+import { imageSize, recognizePage, type OcrLine } from "./ocr";
 import {
   WHOLE_EXERCISE,
   buildSegments,
@@ -41,6 +41,32 @@ export type BuildResult = {
   analysis: AudioAnalysis;
 };
 
+/**
+ * 第 1 题的起点没法从静音里推：这段录音里通常有开场音乐和讲解。
+ * 用后面几题估一个语速（印刷词数 / 实际秒数），再按第 1 段印刷词数倒推，
+ * 并往前留一段余量——宁可多带一点前奏，也不切掉正文。
+ */
+function guessFirstStart(cuts: Cut[], segments: OcrLine[][]): number {
+  const words = segments.map((segment) => countWords(segment.map((row) => row.text).join(" ")));
+  const rates: number[] = [];
+  for (let i = 1; i < cuts.length; i++) {
+    const spoken = cuts[i].beep - cuts[i].from;
+    if ((words[i] ?? 0) >= 8 && spoken >= 3) rates.push(words[i] / spoken);
+  }
+  if (rates.length < 2 || (words[0] ?? 0) < 8) return 0;
+  rates.sort((a, b) => a - b);
+  const rate = rates[Math.floor(rates.length / 2)];
+  const beep = cuts[0].beep;
+  const estimate = beep - words[0] / rate;
+  if (!(estimate > 0)) return 0;
+  const margin = Math.max(6, 0.2 * (beep - estimate));
+  return Math.round(Math.max(0, estimate - margin) * 100) / 100;
+}
+
+function countWords(text: string): number {
+  return (text.match(/[A-Za-z][A-Za-z'’-]*/g) ?? []).length;
+}
+
 export async function buildContent(
   meta: BuildMeta,
   audio: File,
@@ -59,9 +85,11 @@ export async function buildContent(
   const count = analysis.cuts.length;
   const warnings: string[] = [];
   const sourcePath = `source/${meta.id}${extOf(source.name) || ".jpg"}`;
-  // 不做对齐，第 1 题的真实起点只能听；先给 0（宁可把前奏带上，也不切掉正文），
-  // 导入后可以在本机素材列表里改成老师听到的秒数。
-  const firstStart = 0;
+  // 第 1 题前面没有「上一次留白结束」可以当起点：这段录音往往是过场音乐 + 题目讲解。
+  // 不做对齐就没法精确知道正文从哪开始，只能按后面几题的语速估一个，
+  // 宁可早一点（多带一两秒前奏）也不切掉正文；界面上还能自己听、自己点波形改。
+  const firstStart =
+    segments.length === count ? guessFirstStart(analysis.cuts, segments) : 0;
 
   const coversList: (number[] | null)[] = [];
   let shots: Shot[];

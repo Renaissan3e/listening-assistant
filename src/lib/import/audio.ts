@@ -26,6 +26,11 @@ export type AudioAnalysis = {
   pauses: Pause[];
   long: Pause[];
   cuts: Cut[];
+  /**
+   * 整条音频的响度轮廓（240 段，0–100），界面拿它画一条可点的波形，
+   * 让老师自己指「第 1 题从哪开始」——这个位置靠算法猜不准。
+   */
+  envelope: number[];
 };
 
 function round2(value: number): number {
@@ -85,6 +90,7 @@ export function analyse(samples: Float32Array, sampleRate: number): AudioAnalysi
   const win = Math.max(1, Math.round(FRAME_SEC * sampleRate));
   const frames = Math.floor(samples.length / win);
   const flags = new Uint8Array(frames);
+  const rms = new Float32Array(frames);
   for (let f = 0; f < frames; f++) {
     let sum = 0;
     const base = f * win;
@@ -92,7 +98,9 @@ export function analyse(samples: Float32Array, sampleRate: number): AudioAnalysi
       const v = samples[base + i];
       sum += v * v;
     }
-    flags[f] = Math.sqrt(sum / win) < SILENCE_RMS ? 1 : 0;
+    const level = Math.sqrt(sum / win);
+    rms[f] = level;
+    flags[f] = level < SILENCE_RMS ? 1 : 0;
   }
 
   const pauses = runs(flags);
@@ -109,7 +117,31 @@ export function analyse(samples: Float32Array, sampleRate: number): AudioAnalysi
     pauses,
     long,
     cuts,
+    envelope: envelopeOf(rms),
   };
+}
+
+/** 240 段的峰值轮廓，缩放到 0–100（存进本机记录时体积可以忽略）。 */
+function envelopeOf(rms: Float32Array): number[] {
+  const buckets = 240;
+  const out: number[] = new Array(buckets).fill(0);
+  if (rms.length === 0) return out;
+  const size = rms.length / buckets;
+  let peak = 0;
+  for (let b = 0; b < buckets; b++) {
+    const start = Math.floor(b * size);
+    const end = Math.max(start + 1, Math.floor((b + 1) * size));
+    let max = 0;
+    for (let i = start; i < end && i < rms.length; i++) {
+      if (rms[i] > max) max = rms[i];
+    }
+    out[b] = max;
+    if (max > peak) peak = max;
+  }
+  if (peak > 0) {
+    for (let b = 0; b < buckets; b++) out[b] = Math.round((out[b] / peak) * 100);
+  }
+  return out;
 }
 
 export async function analyseFile(file: Blob): Promise<AudioAnalysis> {

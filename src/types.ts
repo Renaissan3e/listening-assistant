@@ -74,4 +74,8 @@ export type Summary = {
   localNote?: string;
   /** 第一题起点（秒），本机导入后可以再改。 */
   firstFrom?: number;
+  /** 第一题答题留白的起点（秒），波形上标一下「到这里就该停了」。 */
+  firstBeep?: number;
+  /** 本机导入的响度轮廓，供选择第 1 题起点时画波形。 */
+  envelope?: number[];
 };

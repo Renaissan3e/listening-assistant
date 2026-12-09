@@ -16,7 +16,14 @@ const DB_VERSION = 1;
 const CONTENTS = "contents";
 const FILES = "files";
 
-type LocalRecord = { id: string; content: Content; addedAt: number; note?: string };
+type LocalRecord = {
+  id: string;
+  content: Content;
+  addedAt: number;
+  note?: string;
+  /** 响度轮廓（0–100 的 240 段），给「第 1 题起点」那条波形用。 */
+  envelope?: number[];
+};
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -199,6 +206,7 @@ export async function saveLocal(
   content: Content,
   files: LocalFiles,
   note?: string,
+  envelope?: number[],
 ): Promise<void> {
   const paths = contentFiles(content);
   const previous = await readRecord(content.id);
@@ -220,7 +228,7 @@ export async function saveLocal(
   } catch (err) {
     throw new Error(describeStoreError(err));
   }
-  await putRecord({ id: content.id, content, addedAt: Date.now(), note });
+  await putRecord({ id: content.id, content, addedAt: Date.now(), note, envelope });
   try {
     void navigator.storage?.persist?.();
   } catch {
@@ -284,6 +292,8 @@ function toSummary(record: LocalRecord): Summary {
     local: true,
     localNote: record.note,
     firstFrom: content.questions[0]?.from,
+    firstBeep: content.questions[0]?.beep,
+    envelope: record.envelope,
   };
 }
 
