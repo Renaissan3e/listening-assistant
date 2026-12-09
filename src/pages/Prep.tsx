@@ -146,7 +146,71 @@ function DropZone({
   );
 }
 
-function StartEditor({ item, onSaved }: { item: Summary; onSaved: () => void }) {
+/** 整条音频的响度轮廓：点哪就从哪开始（第 1 题起点只能靠听，波形是定位用的）。 */
+function Waveform({
+  item,
+  value,
+  onPick,
+}: {
+  item: Summary;
+  value: string;
+  onPick: (seconds: number) => void;
+}) {
+  const duration = Math.max(1, item.duration);
+  const current = Math.max(0, Math.min(duration, Number(value) || 0));
+  const pick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const fraction = (event.clientX - rect.left) / Math.max(1, rect.width);
+    onPick(Math.round(fraction * duration * 10) / 10);
+  };
+  const envelope = item.envelope ?? [];
+  if (envelope.length === 0) return null;
+
+  return (
+    <div
+      className="wave"
+      onClick={pick}
+      role="slider"
+      tabIndex={0}
+      aria-label="第 1 题起点（点波形选位置）"
+      aria-valuemin={0}
+      aria-valuemax={Math.round(duration)}
+      aria-valuenow={Math.round(current)}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowLeft") onPick(Math.max(0, current - 1));
+        if (event.key === "ArrowRight") onPick(Math.min(duration, current + 1));
+      }}
+    >
+      {envelope.map((level, index) => (
+        <span
+          key={index}
+          className="wave-bar"
+          style={{ height: `${Math.max(3, level)}%` }}
+        />
+      ))}
+      {item.firstBeep != null && item.firstBeep < duration && (
+        <span
+          className="wave-beep"
+          style={{ left: `${(item.firstBeep / duration) * 100}%` }}
+          title="第 1 题答题留白"
+        />
+      )}
+      <span className="wave-mark" style={{ left: `${(current / duration) * 100}%` }}>
+        <span className="wave-mark-time">{formatTime(current)}</span>
+      </span>
+    </div>
+  );
+}
+
+function StartEditor({
+  item,
+  onSaved,
+  actions,
+}: {
+  item: Summary;
+  onSaved: () => void;
+  actions?: React.ReactNode;
+}) {
   const [value, setValue] = useState(String(item.firstFrom ?? 0));
   const [saved, setSaved] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -168,6 +232,11 @@ function StartEditor({ item, onSaved }: { item: Summary; onSaved: () => void }) 
     [item.id],
   );
 
+  const setStart = (next: string | number) => {
+    setValue(String(next));
+    setSaved(false);
+  };
+
   const save = async () => {
     const seconds = Number(value);
     if (!Number.isFinite(seconds) || seconds < 0) return;
@@ -179,9 +248,8 @@ function StartEditor({ item, onSaved }: { item: Summary; onSaved: () => void }) 
   };
 
   /**
-   * 试听：从输入框里的秒数往后播，边播边显示当前时间。
-   * 第 1 题起点没法从音频里算准（前面可能有音乐和开场白），
-   * 所以让老师边听边点「用当前位置」。
+   * 试听：从当前起点往后播，边播边显示时间。
+   * 听到正文开始就点「用当前位置」。
    */
   const preview = async () => {
     if (!audio.current) {
@@ -207,38 +275,41 @@ function StartEditor({ item, onSaved }: { item: Summary; onSaved: () => void }) 
   const useNow = () => {
     const seconds = now ?? audio.current?.currentTime;
     if (seconds == null) return;
-    setValue(String(Math.round(seconds * 10) / 10));
-    setSaved(false);
+    setStart(Math.round(seconds * 10) / 10);
   };
 
   return (
-    <div className="start-edit">
-      <span>第 1 题起点</span>
-      <input
-        type="number"
-        min={0}
-        step={0.1}
-        value={value}
-        onChange={(event) => {
-          setValue(event.target.value);
-          setSaved(false);
-        }}
-      />
-      <span>秒</span>
-      <button className="btn ghost" onClick={preview} type="button">
-        {playing ? "停止" : "试听"}
-      </button>
-      {now != null && playing && (
-        <span className="start-now">{formatTime(now)}</span>
-      )}
-      {playing && (
-        <button className="btn ghost" onClick={useNow} type="button">
-          用当前位置
+    <div className="start-block">
+      <Waveform item={item} value={value} onPick={setStart} />
+      <div className="start-edit">
+        <span>第 1 题起点</span>
+        <input
+          type="number"
+          min={0}
+          step={0.1}
+          value={value}
+          onChange={(event) => setStart(event.target.value)}
+        />
+        <span>秒</span>
+        <button className="btn ghost" onClick={preview} type="button">
+          {playing ? "停止" : "试听"}
         </button>
-      )}
-      <button className="btn ghost" onClick={save} disabled={saved} type="button">
-        {saved ? "已保存" : "保存"}
-      </button>
+        {now != null && playing && <span className="start-now">{formatTime(now)}</span>}
+        {playing && (
+          <button className="btn ghost" onClick={useNow} type="button">
+            用当前位置
+          </button>
+        )}
+        <button className="btn ghost" onClick={save} disabled={saved} type="button">
+          {saved ? "已保存" : "保存"}
+        </button>
+        {actions && (
+          <>
+            <span className="spacer" />
+            {actions}
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -383,6 +454,7 @@ export function PrepPage({ onChanged, onNavigate }: Props) {
             result.content,
             result.files,
             result.warnings.length ? result.warnings.join("；") : undefined,
+            result.analysis.envelope,
           );
           if (!alive.current) break;
           setJob(pair.key, {
@@ -438,17 +510,19 @@ export function PrepPage({ onChanged, onNavigate }: Props) {
         </div>
       </header>
 
+      <div className="prep-book">
+        <div className="field">
+          <label>教材</label>
+          <input
+            value={book}
+            onChange={(event) => setBook(event.target.value)}
+            placeholder="例如 LEW 5B"
+          />
+        </div>
+      </div>
+
       <div className="prep-grid">
         <div className="prep-form">
-          <div className="field">
-            <label>教材</label>
-            <input
-              value={book}
-              onChange={(event) => setBook(event.target.value)}
-              placeholder="例如 LEW 5B"
-            />
-          </div>
-
           <div className="dropzone-row">
             <DropZone
               label="听力音频"
@@ -647,6 +721,11 @@ export function PrepPage({ onChanged, onNavigate }: Props) {
             {local.length} 条{usageText ? ` · ${usageText}` : ""}
           </span>
         </div>
+        {local.length > 0 && (
+          <p className="hint local-hint">
+            第 1 题前面通常是过场音乐和题目讲解：点波形选正文开始的位置，或「试听」听到正文后点「用当前位置」。
+          </p>
+        )}
 
         {local.length === 0 ? (
           <div className="card empty">
@@ -678,27 +757,34 @@ export function PrepPage({ onChanged, onNavigate }: Props) {
                     )}
                   </div>
                   {item.localNote && <p className="local-note">{item.localNote}</p>}
-                  <div className="local-actions">
-                    <StartEditor item={item} onSaved={refreshLocal} />
-                    <span className="spacer" />
-                    <button className="btn" onClick={() => onNavigate(`#/p/${item.id}/q/1`)}>
-                      讲评
-                    </button>
-                    {confirmDelete === item.id ? (
+                  <StartEditor
+                    item={item}
+                    onSaved={refreshLocal}
+                    actions={
                       <>
-                        <button className="btn bad ghost" onClick={() => remove(item.id)}>
-                          确认删除
+                        <button className="btn" onClick={() => onNavigate(`#/p/${item.id}/q/1`)}>
+                          讲评
                         </button>
-                        <button className="btn ghost" onClick={() => setConfirmDelete(null)}>
-                          取消
-                        </button>
+                        {confirmDelete === item.id ? (
+                          <>
+                            <button className="btn bad ghost" onClick={() => remove(item.id)}>
+                              确认删除
+                            </button>
+                            <button className="btn ghost" onClick={() => setConfirmDelete(null)}>
+                              取消
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            className="btn ghost bad"
+                            onClick={() => setConfirmDelete(item.id)}
+                          >
+                            删除
+                          </button>
+                        )}
                       </>
-                    ) : (
-                      <button className="btn ghost bad" onClick={() => setConfirmDelete(item.id)}>
-                        删除
-                      </button>
-                    )}
-                  </div>
+                    }
+                  />
                 </article>
               ))}
           </div>

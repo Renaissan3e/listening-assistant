@@ -1171,6 +1171,12 @@ html:has(.frame--page)::-webkit-scrollbar {
   font-size: var(--fs-md);
 }
 
+/* 教材单独一行：放在两栏上面，右栏的说明卡才能和投放区顶端对齐 */
+.prep-book {
+  max-width: 340px;
+  margin-bottom: var(--sp-4);
+}
+
 /* 表单在左（760），流程说明在右：第一次用的人正好需要知道「要选两个文件」 */
 .prep-grid {
   display: grid;
@@ -1407,7 +1413,9 @@ html:has(.frame--page)::-webkit-scrollbar {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
-  margin-top: var(--sp-7);
+  margin-top: var(--sp-10);
+  padding-top: var(--sp-6);
+  border-top: 1px solid var(--line);
 }
 
 .local-head {
@@ -1415,6 +1423,10 @@ html:has(.frame--page)::-webkit-scrollbar {
   align-items: baseline;
   gap: var(--sp-3);
   flex-wrap: wrap;
+}
+
+.local-hint {
+  margin: 0;
 }
 
 .local-items {
@@ -1444,17 +1456,80 @@ html:has(.frame--page)::-webkit-scrollbar {
   color: var(--warn);
 }
 
-.local-actions {
+.start-block {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--sp-2);
-  flex-wrap: wrap;
+}
+
+/* 整条音频的响度轮廓：点一下就把第 1 题起点挪过去 */
+.wave {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 46px;
+  margin-top: 20px;
+  padding: 4px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  cursor: pointer;
+  overflow: visible;
+  user-select: none;
+}
+
+.wave:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.wave-bar {
+  flex: 1 1 0;
+  min-width: 0;
+  background: color-mix(in srgb, var(--primary) 45%, var(--line-strong));
+  border-radius: 1px;
+}
+
+.wave-mark {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--primary);
+  pointer-events: none;
+}
+
+.wave-mark-time {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  border-radius: var(--radius-xs);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wave-beep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed var(--warn);
+  opacity: 0.7;
+  pointer-events: none;
 }
 
 .start-edit {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
+  flex-wrap: wrap;
   font-size: var(--fs-sm);
   color: var(--muted);
 }
