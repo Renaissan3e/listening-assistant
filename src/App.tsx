@@ -143,7 +143,7 @@ export default function App() {
             onClear={today.clear}
           />
         )}
-        {route.name === "prep" && <PrepPage />}
+        {route.name === "prep" && <PrepPage onChanged={load} onNavigate={navigate} />}
         {route.name === "practice" && <PracticePage id={route.id} onNavigate={navigate} />}
         {route.name === "answers" && <AnswersPage id={route.id} onNavigate={navigate} />}
         {route.name === "review" && (

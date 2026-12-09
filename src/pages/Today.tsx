@@ -78,7 +78,10 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
 
   const refreshCached = useCallback(async (list: Summary[]) => {
     const entries = await Promise.all(
-      list.map(async (item) => [item.id, await isCached(audioUrl(item.audio))] as const),
+      list.map(
+        async (item) =>
+          [item.id, item.local ? true : await isCached(audioUrl(item.audio))] as const,
+      ),
     );
     setCached(Object.fromEntries(entries));
   }, []);
@@ -126,11 +129,13 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
       const item = list[i];
       setDownload((s) => (s ? { ...s, index: i, title: item.title, fraction: 0 } : s));
       try {
-        const result = await warmAudio(audioUrl(item.audio), (p) =>
-          setDownload((s) => (s ? { ...s, fraction: p } : s)),
-        );
-        if (!result.stored) {
-          failures.push(`${item.title}：音频没能存到本机（${result.storeError ?? "未知原因"}）`);
+        if (!item.local) {
+          const result = await warmAudio(audioUrl(item.audio), (p) =>
+            setDownload((s) => (s ? { ...s, fraction: p } : s)),
+          );
+          if (!result.stored) {
+            failures.push(`${item.title}：音频没能存到本机（${result.storeError ?? "未知原因"}）`);
+          }
         }
       } catch (err) {
         failures.push(`${item.title}：${message(err)}`);

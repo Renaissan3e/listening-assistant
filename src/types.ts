@@ -53,7 +53,7 @@ export type Content = {
   audio: string;
   duration: number;
   sheet?: Sheet;
-  intro: { who: Who; text: string };
+  intro?: { who: Who; text: string };
   outro?: { who: Who; text: string; from: number; to: number };
   repeat?: { from: number; to: number };
   questions: Question[];
@@ -68,4 +68,10 @@ export type Summary = {
   questionCount: number;
   duration: number;
   audio: string;
+  /** 这台设备自己导入的，不在线上仓库里。 */
+  local?: boolean;
+  /** 本机导入时的提醒（分段对不上、用了整页原文等），素材库据此显示「待核对」。 */
+  localNote?: string;
+  /** 第一题起点（秒），本机导入后可以再改。 */
+  firstFrom?: number;
 };
