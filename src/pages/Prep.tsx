@@ -1,553 +1,709 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { launchLocal, probeLocal, LOCAL_PREP } from "../lib/prepLocal";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Summary } from "../types";
+import { formatTime } from "../lib/api";
 import {
-  fileToBase64,
-  jobStatus,
-  loadDraft,
-  parseName,
-  prepState,
-  regenerate,
-  saveDraft,
-  startJob,
-  type Job,
-  type PrepItem,
-} from "../lib/prep";
+  deleteLocal,
+  loadLocal,
+  localSummaries,
+  localUsage,
+  patchLocalQuestions,
+  saveLocal,
+} from "../lib/localStore";
+import { buildContent } from "../lib/import/build";
+import { terminateOcr } from "../lib/import/ocr";
+import { baseName, buildId, indexByKey, normKey, parseName, slug } from "../lib/import/names";
 
-type Tab = "import" | "check" | "publish";
+type Props = {
+  onChanged: () => void;
+  onNavigate: (hash: string) => void;
+};
 
-/** 这台机器上还没发布的条目：导入 / 校对 / 重新导入都会记一笔，发布成功后清空。 */
-const PENDING_KEY = "prep.pending.v1";
+type Edits = Record<string, { unit?: string; title?: string }>;
 
-function readPending(): string[] {
-  try {
-    const raw = localStorage.getItem(PENDING_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
+type Pair = {
+  key: string;
+  audio: File;
+  source: File | null;
+  answer: File | null;
+  unit: string;
+  title: string;
+  id: string;
+  duplicate: boolean;
+  /** 这一行「交给生成器的东西」的指纹：改过文件、单元、标题、教材就该重跑。 */
+  signature: string;
+};
+
+type Job = {
+  status: "idle" | "running" | "done" | "error";
+  step: string;
+  markers?: number;
+  pauses?: number;
+  warnings?: string[];
+  error?: string;
+  /** 导入完成时这一行的「输入指纹」；改过文件或单元标题后指纹变了，要重新导入。 */
+  signature?: string;
+};
+
+const BOOK_KEY = "prep.book";
+
+function message(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }
 
-function useJob() {
-  const [job, setJob] = useState<Job | null>(null);
-
-  useEffect(() => {
-    if (!job || job.status !== "running") return;
-    const timer = setInterval(async () => {
-      try {
-        setJob(await jobStatus(job.id));
-      } catch {
-        /* keep the last state */
-      }
-    }, 1500);
-    return () => clearInterval(timer);
-  }, [job]);
-
-  const start = useCallback(async (path: string, body: unknown) => {
-    const { job: id } = await startJob(path, body);
-    setJob({ id, status: "running", log: ["开始…"] });
-  }, []);
-
-  return { job, start };
+function useFiles() {
+  const [audio, setAudio] = useState<File[]>([]);
+  const [source, setSource] = useState<File[]>([]);
+  const [answer, setAnswer] = useState<File[]>([]);
+  return { audio, setAudio, source, setSource, answer, setAnswer };
 }
 
-function JobLog({ job }: { job: Job | null }) {
-  if (!job) return null;
+function addFiles(current: File[], incoming: File[]): File[] {
+  if (incoming.length === 0) return current;
+  const map = new Map(current.map((file) => [file.name, file]));
+  for (const file of incoming) map.set(file.name, file);
+  return [...map.values()];
+}
+
+/** 拖放 + 点击选择共用一个区。 */
+function DropZone({
+  label,
+  hint,
+  files,
+  accept,
+  multiple,
+  onFiles,
+  onClear,
+}: {
+  label: string;
+  hint: string;
+  files: File[];
+  accept: string;
+  multiple: boolean;
+  onFiles: (files: File[]) => void;
+  onClear: () => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
   return (
-    <div className="log">
-      {job.log.map((line, i) => (
-        <div key={i}>{line}</div>
-      ))}
-      {job.status === "running" && <div className="muted">…</div>}
+    <div
+      className={`dropzone dropzone--wide${files.length ? " on" : ""}${over ? " over" : ""}`}
+      onClick={() => input.current?.click()}
+      onDragOver={(event) => {
+        event.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setOver(false);
+        onFiles(Array.from(event.dataTransfer.files));
+      }}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") input.current?.click();
+      }}
+    >
+      <b>{label}</b>
+      <span>{files.length ? `已选 ${files.length} 个文件` : hint}</span>
+      {files.length > 0 && (
+        <span className="dropzone-list">
+          {files
+            .slice(0, 3)
+            .map((file) => file.name)
+            .join("、")}
+          {files.length > 3 ? ` 等 ${files.length} 个` : ""}
+        </span>
+      )}
+      {files.length > 0 && (
+        <button
+          className="dropzone-clear"
+          onClick={(event) => {
+            event.stopPropagation();
+            onClear();
+          }}
+          onKeyDown={(event) => event.stopPropagation()}
+          title="清空这一类"
+        >
+          清空
+        </button>
+      )}
+      <input
+        ref={input}
+        type="file"
+        accept={accept}
+        multiple={multiple}
+        hidden
+        onChange={(event) => {
+          // 先把文件抄出来再清空 input：FileList 会跟着 value="" 一起变空，
+          // React 的状态更新是延后的，晚一步读就只剩空列表了。
+          const picked = Array.from(event.target.files ?? []);
+          event.target.value = "";
+          onFiles(picked);
+        }}
+      />
     </div>
   );
 }
 
-function ImportPanel({ onTouched }: { onTouched: (id: string) => void }) {
-  const { job, start } = useJob();
-  const [audio, setAudio] = useState<File | null>(null);
-  const [image, setImage] = useState<File | null>(null);
-  const [book, setBook] = useState(() => localStorage.getItem("prep.book") || "LEW 5B");
-  const [unit, setUnit] = useState("CH1");
-  const [title, setTitle] = useState("Practice A");
-  const [error, setError] = useState<string | null>(null);
-  const audioRef = useRef<HTMLInputElement>(null);
-  const imageRef = useRef<HTMLInputElement>(null);
-  const touched = useRef<string | null>(null);
+function StartEditor({ item, onSaved }: { item: Summary; onSaved: () => void }) {
+  const [value, setValue] = useState(String(item.firstFrom ?? 0));
+  const [saved, setSaved] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [now, setNow] = useState<number | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    localStorage.setItem("prep.book", book);
+    setValue(String(item.firstFrom ?? 0));
+    setSaved(false);
+    setNow(null);
+  }, [item.id, item.firstFrom]);
+
+  // 换一条练习就停掉上一条的试听
+  useEffect(
+    () => () => {
+      audio.current?.pause();
+      audio.current = null;
+    },
+    [item.id],
+  );
+
+  const save = async () => {
+    const seconds = Number(value);
+    if (!Number.isFinite(seconds) || seconds < 0) return;
+    await patchLocalQuestions(item.id, [
+      { no: 1, from: Math.round(seconds * 100) / 100 },
+    ]);
+    setSaved(true);
+    onSaved();
+  };
+
+  /**
+   * 试听：从输入框里的秒数往后播，边播边显示当前时间。
+   * 第 1 题起点没法从音频里算准（前面可能有音乐和开场白），
+   * 所以让老师边听边点「用当前位置」。
+   */
+  const preview = async () => {
+    if (!audio.current) {
+      const content = await loadLocal(item.id);
+      if (!content) return;
+      const el = new Audio(content.audio);
+      el.addEventListener("timeupdate", () => setNow(el.currentTime));
+      el.addEventListener("ended", () => setPlaying(false));
+      el.addEventListener("pause", () => setPlaying(false));
+      audio.current = el;
+    }
+    const el = audio.current;
+    if (playing) {
+      el.pause();
+      setPlaying(false);
+      return;
+    }
+    el.currentTime = Math.max(0, Number(value) || 0);
+    setPlaying(true);
+    el.play().catch(() => setPlaying(false));
+  };
+
+  const useNow = () => {
+    const seconds = now ?? audio.current?.currentTime;
+    if (seconds == null) return;
+    setValue(String(Math.round(seconds * 10) / 10));
+    setSaved(false);
+  };
+
+  return (
+    <div className="start-edit">
+      <span>第 1 题起点</span>
+      <input
+        type="number"
+        min={0}
+        step={0.1}
+        value={value}
+        onChange={(event) => {
+          setValue(event.target.value);
+          setSaved(false);
+        }}
+      />
+      <span>秒</span>
+      <button className="btn ghost" onClick={preview} type="button">
+        {playing ? "停止" : "试听"}
+      </button>
+      {now != null && playing && (
+        <span className="start-now">{formatTime(now)}</span>
+      )}
+      {playing && (
+        <button className="btn ghost" onClick={useNow} type="button">
+          用当前位置
+        </button>
+      )}
+      <button className="btn ghost" onClick={save} disabled={saved} type="button">
+        {saved ? "已保存" : "保存"}
+      </button>
+    </div>
+  );
+}
+
+export function PrepPage({ onChanged, onNavigate }: Props) {
+  const { audio, setAudio, source, setSource, answer, setAnswer } = useFiles();
+  const [book, setBook] = useState(() => localStorage.getItem(BOOK_KEY) || "LEW 5B");
+  const [edits, setEdits] = useState<Edits>({});
+  const [jobs, setJobs] = useState<Record<string, Job>>({});
+  const [running, setRunning] = useState(false);
+  const [local, setLocal] = useState<Summary[]>([]);
+  const [usage, setUsage] = useState<{ usage: number; quota: number } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      void terminateOcr();
+    };
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(BOOK_KEY, book);
   }, [book]);
 
-  // 一条导入跑完就把内容 id 记进待发布清单（只在这台机器上有意义）
-  useEffect(() => {
-    if (job?.status === "done" && job.contentId && touched.current !== job.contentId) {
-      touched.current = job.contentId;
-      onTouched(job.contentId);
-    }
-  }, [job, onTouched]);
-
-  function pickAudio(file: File | null) {
-    setAudio(file);
-    if (!file) return;
-    const parsed = parseName(file.name.replace(/\.[^.]+$/, ""));
-    if (parsed) {
-      setUnit(parsed.unit);
-      setTitle(parsed.title);
-    }
-  }
-
-  async function run() {
-    setError(null);
-    if (!audio || !image) {
-      setError("音频和原文截图都要选");
-      return;
-    }
-    try {
-      const [a, i] = await Promise.all([fileToBase64(audio), fileToBase64(image)]);
-      await start("/api/import", {
-        meta: { book, unit, title },
-        audio: a,
-        audioExt: ".mp3",
-        image: i,
-        imageExt: image.name.match(/\.[^.]+$/)?.[0] || ".jpg",
-      });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  }
-
-  return (
-    <div className="prep-grid">
-      <div className="prep-form">
-        <div className="field">
-          <label>音频</label>
-          <button className={`dropzone${audio ? " on" : ""}`} onClick={() => audioRef.current?.click()}>
-            {audio ? audio.name : "选择 mp3"}
-          </button>
-          <input
-            ref={audioRef}
-            type="file"
-            accept="audio/*"
-            hidden
-            onChange={(e) => pickAudio(e.target.files?.[0] ?? null)}
-          />
-        </div>
-
-        <div className="field">
-          <label>原文截图</label>
-          <button className={`dropzone${image ? " on" : ""}`} onClick={() => imageRef.current?.click()}>
-            {image ? image.name : "选择 jpg / png"}
-          </button>
-          <input
-            ref={imageRef}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={(e) => setImage(e.target.files?.[0] ?? null)}
-          />
-        </div>
-
-        <div className="prep-row">
-          <div className="field">
-            <label>教材</label>
-            <input value={book} onChange={(e) => setBook(e.target.value)} />
-          </div>
-          <div className="field">
-            <label>单元</label>
-            <input value={unit} onChange={(e) => setUnit(e.target.value)} />
-          </div>
-          <div className="field">
-            <label>标题</label>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} />
-          </div>
-        </div>
-
-        {error && <div className="notice error card">{error}</div>}
-
-        <div className="prep-actions">
-          <button className="btn primary" onClick={run} disabled={job?.status === "running"}>
-            {job?.status === "running" ? "处理中…" : "开始导入"}
-          </button>
-          <span className="hint">识别 + 对齐大约 3–5 分钟，别关这个页面。</span>
-        </div>
-
-        <JobLog job={job} />
-        {job?.status === "done" && (
-          <div className="card notice">导入完成，回到素材库就能看到这条练习。</div>
-        )}
-      </div>
-
-      <aside className="card prep-guide">
-        <h2 className="book-title">导入流程</h2>
-        <ol>
-          <li>选这条练习的 mp3</li>
-          <li>选它的原文截图（整页，包含题目）</li>
-          <li>核对教材 / 单元 / 标题——它们决定素材库里的分组</li>
-          <li>点「开始导入」，等 3–5 分钟</li>
-        </ol>
-        <span className="pill ok">本机服务已连接 · 8780</span>
-        <p className="hint">音频与截图都只在本机处理，不上传。</p>
-      </aside>
-    </div>
-  );
-}
-
-function CheckPanel({ onTouched }: { onTouched: (id: string) => void }) {
-  const { job, start } = useJob();
-  const [items, setItems] = useState<PrepItem[]>([]);
-  const [current, setCurrent] = useState<PrepItem | null>(null);
-  const [text, setText] = useState("");
-  const [meta, setMeta] = useState({ segments: 0, pauses: 0 });
-  const [saved, setSaved] = useState("");
-  const [confirmRegen, setConfirmRegen] = useState(false);
-
-  const refresh = useCallback(async () => {
-    const state = await prepState();
-    setItems(state?.items ?? []);
+  const refreshLocal = useCallback(async () => {
+    setLocal(await localSummaries());
+    setUsage(await localUsage());
   }, []);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  async function open(item: PrepItem) {
-    setCurrent(item);
-    setSaved("");
-    const draft = await loadDraft(item.id);
-    setText(draft.text);
-    setMeta({ segments: draft.segments, pauses: draft.pauses });
-  }
-
-  async function save() {
-    if (!current) return;
-    const result = await saveDraft(current.id, text);
-    setMeta((m) => ({ ...m, segments: result.segments }));
-    setSaved("已保存");
-    onTouched(current.id);
-    void refresh();
-  }
-
-  async function regen() {
-    if (!current) return;
-    setConfirmRegen(false);
-    const result = await regenerate(current.id);
-    if (result.ok && result.text) {
-      setText(result.text);
-      setSaved("已按 OCR 重新生成，记得保存");
-      onTouched(current.id);
-    } else {
-      setSaved(result.error || "重新识别失败");
-    }
-  }
-
-  return (
-    <div className="prep-check">
-      <aside className="check-list">
-        {items.map((item) => (
-          <button
-            key={item.id}
-            className={`check-item${current?.id === item.id ? " on" : ""}`}
-            onClick={() => open(item)}
-          >
-            <span>{item.title}</span>
-            <span className="muted">
-              {item.book} {item.unit} · {item.questionCount} 题
-            </span>
-          </button>
-        ))}
-      </aside>
-
-      <div className="check-editor">
-        <div className="row">
-          <b>{current ? `${current.book} ${current.unit} ${current.title}` : "选一条练习"}</b>
-          {current && (
-            <span className={`pill${meta.segments === meta.pauses ? " ok" : " bad"}`}>
-              {meta.segments} 段 / {meta.pauses} 个停顿
-            </span>
-          )}
-          <span className="spacer" />
-          {confirmRegen ? (
-            <>
-              <button className="btn bad ghost" onClick={regen}>
-                确认重新识别
-              </button>
-              <button className="btn ghost" onClick={() => setConfirmRegen(false)}>
-                取消
-              </button>
-            </>
-          ) : (
-            <button className="btn" onClick={() => setConfirmRegen(true)} disabled={!current}>
-              重新识别
-            </button>
-          )}
-          <button className="btn" onClick={save} disabled={!current}>
-            保存
-          </button>
-          <button
-            className="btn primary"
-            onClick={() =>
-              current &&
-              start("/api/reimport", { id: current.id }).then(() => onTouched(current.id))
-            }
-            disabled={!current || job?.status === "running"}
-          >
-            重新导入
-          </button>
-        </div>
-
-        <p className="hint">
-          每个 <code>[segment n]</code> 对应一次答题停顿；<code>说话人: 正文</code> 会显示在左边。
-        </p>
-        <textarea
-          className="editor"
-          value={text}
-          spellCheck={false}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="选一条练习开始编辑"
-        />
-        {saved && <div className="hint">{saved}</div>}
-        <JobLog job={job} />
-      </div>
-    </div>
-  );
-}
-
-function PublishPanel({
-  items,
-  pending,
-  onPublished,
-}: {
-  items: PrepItem[];
-  pending: string[];
-  onPublished: () => void;
-}) {
-  const { job, start } = useJob();
-  const [confirm, setConfirm] = useState(false);
-  const list = pending
-    .map((id) => items.find((item) => item.id === id))
-    .filter((item): item is PrepItem => Boolean(item));
-  const count = pending.length;
-  const running = job?.status === "running";
+    void refreshLocal();
+  }, [refreshLocal]);
 
   useEffect(() => {
-    if (job?.status === "done") onPublished();
-  }, [job, onPublished]);
-
-  useEffect(() => {
-    if (!confirm) return;
-    const timer = window.setTimeout(() => setConfirm(false), 4000);
+    if (!confirmDelete) return;
+    const timer = window.setTimeout(() => setConfirmDelete(null), 4000);
     return () => window.clearTimeout(timer);
-  }, [confirm]);
+  }, [confirmDelete]);
 
-  return (
-    <div className="card publish">
-      <h2 className="book-title">发布到线上</h2>
-      <p>
-        {count > 0
-          ? `发布会把上面列出的 ${count} 条新素材（音频 mp3、内容 JSON、原文截图），以及仓库里其它未提交的改动，一起提交到仓库的 `
-          : "发布会把本机上尚未提交的改动（音频 mp3、内容 JSON、原文截图、校对稿）提交到仓库的 "}
-        <code>main</code> 分支，GitHub Actions 约 2 分钟构建后线上生效。
-        线上站点是公开的，教材音频可以被任何人下载。
-      </p>
+  const pairs = useMemo<Pair[]>(() => {
+    const src = indexByKey(
+      source.map((file) => ({ file, name: file.name })),
+      "source",
+    );
+    const ans = indexByKey(
+      answer.map((file) => ({ file, name: file.name })),
+      "answer",
+    );
+    const rows = audio
+      .map((file) => {
+        const base = baseName(file.name);
+        const key = normKey(base, "audio");
+        const parsed = parseName(base);
+        const edit = edits[file.name];
+        const unit = edit?.unit ?? parsed?.unit ?? "";
+        const title = edit?.title ?? parsed?.title ?? base;
+        const rest = parsed?.rest ?? (slug(title) || "x");
+        const sourceFile = src.get(key)?.file ?? null;
+        const answerFile = ans.get(key)?.file ?? null;
+        const signature = [
+          book,
+          unit,
+          title,
+          file.name,
+          file.size,
+          file.lastModified,
+          sourceFile?.name ?? "",
+          sourceFile?.size ?? "",
+          answerFile?.name ?? "",
+          answerFile?.size ?? "",
+        ].join("|");
+        return {
+          key: file.name,
+          audio: file,
+          source: sourceFile,
+          answer: answerFile,
+          unit,
+          title,
+          id: buildId(book, unit, rest),
+          signature,
+        };
+      })
+      .sort((a, b) => a.audio.name.localeCompare(b.audio.name, "en"));
+    const counts = new Map<string, number>();
+    for (const row of rows) counts.set(row.id, (counts.get(row.id) ?? 0) + 1);
+    return rows.map((row) => ({ ...row, duplicate: (counts.get(row.id) ?? 0) > 1 }));
+  }, [audio, source, answer, book, edits]);
 
-      {count > 0 ? (
-        <ul className="publish-list">
-          {list.map((item) => (
-            <li key={item.id}>
-              <span className="muted">
-                {item.book} · {item.unit}
-              </span>
-              {item.title}
-            </li>
-          ))}
-          {list.length < count && (
-            <li className="muted">另外 {count - list.length} 条已经不在素材库里，但仍会一并提交。</li>
-          )}
-        </ul>
-      ) : (
-        <p className="hint">
-          自上次发布以来，这台机器上没有新的导入或校对改动。仍然可以点发布，它会提交仓库里所有未提交的改动。
-        </p>
-      )}
+  const unmatched = useMemo(() => {
+    const keys = new Set(pairs.map((pair) => normKey(baseName(pair.audio.name), "audio")));
+    return {
+      source: source.filter((file) => !keys.has(normKey(baseName(file.name), "source"))),
+      answer: answer.filter((file) => !keys.has(normKey(baseName(file.name), "answer"))),
+    };
+  }, [pairs, source, answer]);
 
-      <div className="prep-actions">
-        {confirm ? (
-          <>
-            <button
-              className="btn primary"
-              onClick={() => {
-                setConfirm(false);
-                void start("/api/publish", {});
-              }}
-              disabled={running}
-            >
-              确认发布{count > 0 ? ` ${count} 条` : ""}到线上
-            </button>
-            <button className="btn ghost" onClick={() => setConfirm(false)}>
-              取消
-            </button>
-          </>
-        ) : (
-          <button className="btn primary" onClick={() => setConfirm(true)} disabled={running}>
-            {running ? "推送中…" : "发布"}
-          </button>
-        )}
-        <span className="hint">国内网络下推送可能要等几十秒。</span>
-      </div>
-      <JobLog job={job} />
-    </div>
+  const setJob = (key: string, patch: Partial<Job>) =>
+    setJobs((current) => ({ ...current, [key]: { ...current[key], step: "", ...patch } }));
+
+  const pending = pairs.filter(
+    (pair) =>
+      pair.source &&
+      jobs[pair.key]?.status !== "running" &&
+      jobs[pair.key]?.signature !== pair.signature,
   );
-}
 
-export function PrepPage() {
-  const [available, setAvailable] = useState<boolean | null>(null);
-  const [tab, setTab] = useState<Tab>("import");
-  const [waking, setWaking] = useState(() => sessionStorage.getItem("prep.waking") === "1");
-  const [wakeFailed, setWakeFailed] = useState(false);
-  const [items, setItems] = useState<PrepItem[]>([]);
-  const [pending, setPending] = useState<string[]>(readPending);
-
-  useEffect(() => {
-    sessionStorage.setItem("prep.waking", waking ? "1" : "0");
-  }, [waking]);
-
-  useEffect(() => {
-    prepState().then((state) => {
-      setAvailable(Boolean(state));
-      setItems(state?.items ?? []);
-    });
-  }, []);
-
-  useEffect(() => {
+  const runAll = async () => {
+    if (running || pending.length === 0) return;
+    setRunning(true);
     try {
-      localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
-    } catch {
-      /* 存不下就只在这一次有效 */
-    }
-  }, [pending]);
-
-  const touch = useCallback((id: string) => {
-    setPending((prev) => (prev.includes(id) ? prev : [...prev, id]));
-  }, []);
-
-  const published = useCallback(() => setPending([]), []);
-
-  useEffect(() => {
-    if (!waking) return;
-    if (available === true) {
-      setWaking(false);
-      return;
-    }
-    if (available !== false) return;
-    const startedAt = Date.now();
-    const timer = setInterval(async () => {
-      if (await probeLocal(1200)) {
-        clearInterval(timer);
-        setWaking(false);
-        window.location.reload();
-        return;
+      for (const pair of pending) {
+        if (!alive.current) break;
+        if (!pair.source) continue;
+        if (pair.duplicate) {
+          setJob(pair.key, {
+            status: "error",
+            error: "这条的 id 和另一条重复，先在表格里改单元 / 标题。",
+          });
+          continue;
+        }
+        setJob(pair.key, { status: "running", step: "准备…" });
+        try {
+          const result = await buildContent(
+            {
+              id: pair.id,
+              book: book.trim() || "未命名教材",
+              unit: pair.unit,
+              title: pair.title,
+              subtitle: "",
+            },
+            pair.audio,
+            pair.source,
+            pair.answer,
+            (step) => {
+              if (alive.current) setJob(pair.key, { step });
+            },
+          );
+          await saveLocal(
+            result.content,
+            result.files,
+            result.warnings.length ? result.warnings.join("；") : undefined,
+          );
+          if (!alive.current) break;
+          setJob(pair.key, {
+            status: "done",
+            step: "已存入本机",
+            markers: result.markers,
+            pauses: result.pauses,
+            warnings: result.warnings,
+            signature: pair.signature,
+          });
+          onChanged();
+          void refreshLocal();
+        } catch (err) {
+          if (!alive.current) break;
+          setJob(pair.key, { status: "error", error: message(err) });
+        }
       }
-      if (Date.now() - startedAt > 25000) {
-        clearInterval(timer);
-        setWaking(false);
-        setWakeFailed(true);
-      }
-    }, 1500);
-    return () => clearInterval(timer);
-  }, [waking, available]);
+    } finally {
+      if (alive.current) setRunning(false);
+      void terminateOcr();
+    }
+  };
 
-  function wake() {
-    setWakeFailed(false);
-    setWaking(true);
-    launchLocal();
-  }
+  const remove = async (id: string) => {
+    setConfirmDelete(null);
+    try {
+      await deleteLocal(id);
+    } finally {
+      await refreshLocal();
+      onChanged();
+    }
+  };
 
-  const head = (
-    <header className="frame__head">
-      <div>
-        <h1>素材导入</h1>
-        <p>识别原文、按停顿拆段、生成播放数据。</p>
-      </div>
-    </header>
-  );
-
-  if (available === null) {
-    return (
-      <div className="frame frame--page">
-        {head}
-        <div className="skeleton-form">
-          <div className="skeleton" style={{ height: "64px" }} />
-          <div className="skeleton" style={{ height: "64px" }} />
-          <div className="skeleton" style={{ height: "44px" }} />
-          <div className="skeleton" style={{ height: "44px", width: "180px" }} />
-        </div>
-      </div>
-    );
-  }
-
-  if (available === false) {
-    return (
-      <div className="frame frame--page">
-        {head}
-        <div className="card wake-card">
-          <b>本机服务没有运行</b>
-          <p>
-            导入要用本机的 OCR 和对齐程序。点下面的按钮启动；成功后这个页面会自动刷新，
-            直接进到导入界面。
-          </p>
-          <div className="prep-actions">
-            <button className="btn primary" onClick={wake} disabled={waking}>
-              {waking ? "正在启动…" : "启动本机服务"}
-            </button>
-            <a className="btn" href={LOCAL_PREP}>
-              已经启动了，进入导入
-            </a>
-          </div>
-          <p className="hint">
-            第一次点「启动本机服务」时，浏览器会问是否打开「Listening Assistant Import」，点允许。
-            如果本机服务已经在跑，直接点右边那个按钮。
-          </p>
-          {waking && <p className="hint">正在等端口 8780 响应…</p>}
-          {wakeFailed && (
-            <div className="notice error card">
-              没等到服务。可能是启动器还没装：在本项目里运行一次
-              <code> python tools/install_launcher.py</code>，或直接
-              <code> python tools/serve.py</code>，然后刷新本页。
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
+  const processable = pairs.filter((pair) => pair.source);
+  const doneCount = processable.filter(
+    (pair) => jobs[pair.key]?.signature === pair.signature,
+  ).length;
+  const usageText = usage
+    ? `本站占用约 ${(usage.usage / 1024 / 1024).toFixed(0)} MB${
+        usage.quota ? ` / 可用 ${(usage.quota / 1024 / 1024 / 1024).toFixed(1)} GB` : ""
+      }`
+    : "";
 
   return (
     <div className="frame frame--page">
-      {head}
+      <header className="frame__head">
+        <div>
+          <h1>素材导入</h1>
+          <p>
+            一次拖进整批：听力音频、原文截图、答案截图。配对、切点、原文裁切都在浏览器里完成，
+            音频和截图只存这一台设备，不上传。
+          </p>
+        </div>
+      </header>
 
-      <div className="seg-tabs" role="tablist" aria-label="导入步骤">
-        {(
-          [
-            ["import", "导入"],
-            ["check", "校对"],
-            ["publish", "发布"],
-          ] as [Tab, string][]
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            role="tab"
-            aria-selected={tab === key}
-            className={`seg-btn seg-btn--tab${tab === key ? " on" : ""}`}
-            onClick={() => setTab(key)}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="prep-grid">
+        <div className="prep-form">
+          <div className="field">
+            <label>教材</label>
+            <input
+              value={book}
+              onChange={(event) => setBook(event.target.value)}
+              placeholder="例如 LEW 5B"
+            />
+          </div>
+
+          <div className="dropzone-row">
+            <DropZone
+              label="听力音频"
+              hint="拖入整批 mp3"
+              files={audio}
+              accept="audio/*,.mp3,.m4a,.wav"
+              multiple
+              onFiles={(files) => setAudio((current) => addFiles(current, files))}
+              onClear={() => setAudio([])}
+            />
+            <DropZone
+              label="原文截图"
+              hint="每条的听力原文页"
+              files={source}
+              accept="image/*"
+              multiple
+              onFiles={(files) => setSource((current) => addFiles(current, files))}
+              onClear={() => setSource([])}
+            />
+            <DropZone
+              label="答案截图"
+              hint="题目页（含答案）"
+              files={answer}
+              accept="image/*"
+              multiple
+              onFiles={(files) => setAnswer((current) => addFiles(current, files))}
+              onClear={() => setAnswer([])}
+            />
+          </div>
+
+          {(unmatched.source.length > 0 || unmatched.answer.length > 0) && (
+            <div className="notice warn card">
+              没配到音频的文件：
+              {unmatched.source.length > 0 && (
+                <div>原文：{unmatched.source.map((file) => file.name).join("、")}</div>
+              )}
+              {unmatched.answer.length > 0 && (
+                <div>答案：{unmatched.answer.map((file) => file.name).join("、")}</div>
+              )}
+              <div className="hint">
+                文件名里的教材 / 章节 / Practice A 要对得上，例如
+                「5B-CH2 A.mp3」配「5B-CH2 A 原文.jpg」。
+              </div>
+            </div>
+          )}
+
+          {pairs.length === 0 ? (
+            <div className="card empty">
+              <b>还没有拖入文件</b>
+              <p>先拖入音频；原文和答案截图按文件名自动配对。</p>
+            </div>
+          ) : (
+            <div className="prep-table-wrap">
+              <table className="prep-table">
+                <thead>
+                  <tr>
+                    <th>音频</th>
+                    <th>原文</th>
+                    <th>答案</th>
+                    <th>单元</th>
+                    <th>标题</th>
+                    <th>状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pairs.map((pair) => {
+                    const job = jobs[pair.key];
+                    const status = job?.status ?? "idle";
+                    return (
+                      <tr key={pair.key} className={status === "error" ? "is-bad" : ""}>
+                        <td className="cell-name" title={pair.audio.name}>
+                          {pair.audio.name}
+                        </td>
+                        <td>
+                          {pair.source ? (
+                            <span className="pill ok">已配</span>
+                          ) : (
+                            <span className="pill bad">缺</span>
+                          )}
+                        </td>
+                        <td>
+                          {pair.answer ? (
+                            <span className="pill ok">已配</span>
+                          ) : (
+                            <span className="muted">无</span>
+                          )}
+                        </td>
+                        <td>
+                          <input
+                            className="cell-input cell-input--unit"
+                            value={pair.unit}
+                            onChange={(event) =>
+                              setEdits((current) => ({
+                                ...current,
+                                [pair.key]: {
+                                  ...current[pair.key],
+                                  unit: event.target.value,
+                                },
+                              }))
+                            }
+                          />
+                        </td>
+                        <td>
+                          <input
+                            className="cell-input"
+                            value={pair.title}
+                            onChange={(event) =>
+                              setEdits((current) => ({
+                                ...current,
+                                [pair.key]: {
+                                  ...current[pair.key],
+                                  title: event.target.value,
+                                },
+                              }))
+                            }
+                          />
+                        </td>
+                        <td className="cell-status">
+                          {status === "idle" && !pair.source && (
+                            <span className="pill bad">缺原文</span>
+                          )}
+                          {status === "idle" && pair.source && (
+                            <span className="muted">待导入</span>
+                          )}
+                          {status === "running" && (
+                            <span className="pill wait">{job?.step || "处理中…"}</span>
+                          )}
+                          {status === "done" && job?.signature === pair.signature && (
+                            <span className="pill ok">
+                              {job?.pauses} 题 · {job?.markers} 个标记
+                            </span>
+                          )}
+                          {status === "done" && job?.signature !== pair.signature && (
+                            <span className="pill warn">改过设置，待重新导入</span>
+                          )}
+                          {status === "error" && (
+                            <span className="pill bad" title={job?.error}>
+                              {job?.error}
+                            </span>
+                          )}
+                          {pair.duplicate && (
+                            <div className="cell-note">
+                              和另一条同名（{pair.id}），导入会互相覆盖。
+                            </div>
+                          )}
+                          {job?.warnings?.map((warning) => (
+                            <div className="cell-note" key={warning}>
+                              {warning}
+                            </div>
+                          ))}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="prep-actions">
+            <button
+              className="btn primary"
+              onClick={runAll}
+              disabled={running || pending.length === 0}
+            >
+              {running
+                ? `处理中…（已完成 ${doneCount}/${processable.length}）`
+                : `开始导入${pending.length ? ` · ${pending.length} 条` : ""}`}
+            </button>
+            <span className="hint">
+              每条大约 5–10 秒（音频分析 + 原文识别）。第一次会先下载识别模型。
+            </span>
+          </div>
+        </div>
+
+        <aside className="card prep-guide">
+          <h2 className="book-title">怎么配对</h2>
+          <ol>
+            <li>三个框分别拖入音频、原文截图、答案截图，可以一次拖一整批。</li>
+            <li>同名文件自动配对；表格里可以改单元和标题。</li>
+            <li>点「开始导入」，音频留白和原文分段自动切好，存进本机。</li>
+            <li>导入后到「素材库」就能看到，去「讲评」试听。</li>
+          </ol>
+          <p className="hint">
+            分段靠原文页印刷的 <code>(beep) (8-second pause)</code>。页上标记和音频留白对不上时，
+            这条会用整页原文并标「待核对」，不会切掉正文。
+          </p>
+          <p className="hint">已有的线上练习不受影响，仍然照常播放。</p>
+        </aside>
       </div>
 
-      {tab === "import" && <ImportPanel onTouched={touch} />}
-      {tab === "check" && <CheckPanel onTouched={touch} />}
-      {tab === "publish" && <PublishPanel items={items} pending={pending} onPublished={published} />}
+      <section className="local-list">
+        <div className="local-head">
+          <h2 className="book-title">本机素材</h2>
+          <span className="hint">
+            {local.length} 条{usageText ? ` · ${usageText}` : ""}
+          </span>
+        </div>
+
+        {local.length === 0 ? (
+          <div className="card empty">
+            <b>这台设备还没有导入过练习</b>
+            <p>导入的音频和截图会留在本机，换设备或清浏览器数据后需要重新导入。</p>
+          </div>
+        ) : (
+          <div className="local-items">
+            {[...local]
+              .sort(
+                (a, b) =>
+                  a.book.localeCompare(b.book, "en") ||
+                  a.unit.localeCompare(b.unit, "en", { numeric: true }) ||
+                  a.title.localeCompare(b.title, "en", { numeric: true }),
+              )
+              .map((item) => (
+                <article className="card local-item" key={item.id}>
+                  <div className="local-main">
+                    <b>
+                      {item.book} {item.unit} · {item.title}
+                    </b>
+                    <span className="muted">
+                      {item.questionCount} 题 · {formatTime(item.duration)}
+                    </span>
+                    {item.localNote && (
+                      <span className="pill warn" title={item.localNote}>
+                        待核对
+                      </span>
+                    )}
+                  </div>
+                  {item.localNote && <p className="local-note">{item.localNote}</p>}
+                  <div className="local-actions">
+                    <StartEditor item={item} onSaved={refreshLocal} />
+                    <span className="spacer" />
+                    <button className="btn" onClick={() => onNavigate(`#/p/${item.id}/q/1`)}>
+                      讲评
+                    </button>
+                    {confirmDelete === item.id ? (
+                      <>
+                        <button className="btn bad ghost" onClick={() => remove(item.id)}>
+                          确认删除
+                        </button>
+                        <button className="btn ghost" onClick={() => setConfirmDelete(null)}>
+                          取消
+                        </button>
+                      </>
+                    ) : (
+                      <button className="btn ghost bad" onClick={() => setConfirmDelete(item.id)}>
+                        删除
+                      </button>
+                    )}
+                  </div>
+                </article>
+              ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

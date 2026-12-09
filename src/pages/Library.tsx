@@ -88,6 +88,12 @@ export function LibraryPage({ items, error, today, onNavigate, onAddToToday, onR
                       <h3>{item.title}</h3>
                       <div className="card-meta">
                         {item.questionCount} 题 · {formatTime(item.duration)}
+                        {item.local && <span className="pill on">本机</span>}
+                        {item.localNote && (
+                          <span className="pill warn" title={item.localNote}>
+                            待核对
+                          </span>
+                        )}
                       </div>
                       <div className="pc-row">
                         <button

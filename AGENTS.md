@@ -9,7 +9,7 @@
 - **分支先行**：assistant 的任何改动（代码、内容 JSON、文档）都先提交到分支并 push 分支，**由用户确认后才合并进 `main`**。不要直接提交或推送 `main`。
 - **`main` = 立刻上线生产**（合并进 `main` 就触发 Actions 构建，约 2 分钟，公开仓库 Actions 免费）。所以分支上也要**攒批**：本地改完、`npm run build` 通过、用本地 `serve.py` 点过一遍，再提给用户确认。
 - 回滚：Revert 那一次提交再 push，或重跑旧的 Actions 运行。
-- 例外：备课室「发布」按钮是内容更新，由用户主动点（它自己 commit + push `main`，等于用户当场确认）。
+- 「素材导入」页的新导入**只存本机**（IndexedDB），不 commit、不 push，也不进 `public/`；所以它不受「分支先行」约束。
 
 ## 网络
 
@@ -18,13 +18,16 @@
 
 ## 本地服务
 
-- `python tools/serve.py` → `http://127.0.0.1:8780`：既是播放站，也提供 `/api`（导入、校对、发布）。
+- `python tools/serve.py` → `http://127.0.0.1:8780`：把 `dist/` + `public/` 发出来，并带一个 `/api`（老的分支：命令行导入 / 校对 / 发布）。**网站已经不用这个 `/api` 了**，导入改在浏览器里做。
 - 桌面快捷方式「听力助手备课」= `pythonw tools/serve.py --no-build --open`。
-- 线上「素材导入」页的启动按钮走 `la-prep://`，安装器：`python tools/install_launcher.py`（写入 HKCU，无需管理员）。
+- `tools/install_launcher.py` 注册的 `la-prep://` 协议还在（HKCU，无需管理员），但页面上已经没有启动按钮了。
 
 ## 内容制作
 
-- 一条练习 = 一个 mp3 + 一张原文截图；`tools/prepare/batch.py` 批量导入（`--dry` 只检查分段）。
+- **两条导入路线**：
+  - **浏览器「素材导入」**（`src/lib/import/` + `src/lib/localStore.ts`）：一学期整批拖进去，只存这一台设备。音频用 Web Audio 解码算切点，原文用 tesseract.js 现场 OCR 切段，答案截图整页显示。**不产生词级时间戳**（`lines: []`），也没有题干文字。
+  - **命令行 `tools/prepare/batch.py`**：进仓库、给所有设备用的内容。产出切点 + 原文行 + 词级时间戳。
+- 一条练习 = 一个 mp3 + 一张原文截图（浏览器导入再加一张含答案的题目页截图）。
 - **`batch.py` 只产出切点、原文行和词级时间戳**，题干（`stem` / `options`）和原文裁切框（`transcript`）要再跑 `add_stems.py` / `add_regions.py` 才有。所以重新导入一条练习会把这两样丢掉、并且重跑对齐；只想改题干文字时，直接改 JSON 的 `stem` / `options` 并同步写进 `tools/prepare/fixes/<content-id>.txt` 更稳（`add_stems.py --only <内容 id 里的字符串>` 只处理一条练习）。
 - **切段锚点是原文里印刷的 `(beep) (8-second pause)`**，和音频里的停顿一一对应。不要按 "Question N" 解析——题库里有播报+编号题、访谈、剧本三种格式，锚点法是唯一通用的。
 - OCR 用 RapidOCR，整页切两块重叠识别再合并（整页偶尔漏行）。OCR 缓存键必须带目录：LEW/LEAP 有同名章节页（`5B-CH3-skills time.jpg`）。
@@ -43,17 +46,26 @@
 
 ## 数据
 
-- 内容：`public/content/<id>.json`（切点 + 原文 + 词级时间戳），`public/content/index.json` 是索引。
+- 线上内容：`public/content/<id>.json`（切点 + 原文 + 词级时间戳），`public/content/index.json` 是索引。
+- 本机内容：IndexedDB `listening-local`（库 `contents` 存 JSON + `files` 存 Blob）。`src/lib/localStore.ts` 读写；路径直接沿用 JSON 里的 `audio/…`、`source/…`、`sheet/…`，读出内容时换成 `blob:` URL（同一批 URL 按路径缓存，重导入/删除要 revoke）。
+- `loadIndex()` 把本机条目并进线上索引（同 id 覆盖），`loadContent()` 优先本机。所以本机导入不影响线上那 27 条，重新导入只改这台设备。
+- 本机条目在 `Summary` 上带 `local` / `localNote`（待核对原因）/ `firstFrom`（第 1 题起点，界面可改）。
 - 每道题可能有 `covers`：**这道题覆盖的印刷题号数组**（如 `[1, 2, 3]`）。只有成组题的练习才有——一次答题留白覆盖好几道印刷题（印刷页写「answer Questions 1 and 2」）时，讲评页据此显示「第 1–3 题 / 共 7 题」，否则屏幕上的题号和学案上的对不上；没有这个字段的练习照旧显示「第 N 题」。解析见 `tools/prepare/lib_covers.py`。
 - 音频：`public/audio/<id>.mp3`，267 MB；站点启动时按文件缓存到 IndexedDB。
-- 原文/题目截图：`public/source/<id>.jpg`。
+- 原文/题目截图：`public/source/<id>.jpg`、`public/sheet/<id>.jpg`。
 - 不切音频文件，只存秒数；改切点只改 JSON。
 
 ## 浏览器侧
 
 - **`public/sw.js` 的 `DATA` 必须和 `src/lib/api.ts` 的 `CONTENT_CACHE` 同名同版本**（现在都是 `listening-data-v6`）。service worker 接管之前，页面读到的内容 JSON 由 `api.ts` 写进同一个桶；两边不一致，断网时就会读不到或读到旧的。
 - **改过 `public/content/*.json` 之后要把这个版本号提一级**（`sw.js` 的 `DATA_VERSION` + `api.ts` 的 `CONTENT_CACHE` 一起改）。不提版本的话，断网的机器会继续用旧桶里的 JSON；`sw.js` 的 `activate` 会把旧桶删掉。
-- 从线上页面（`*.github.io`）跨域探测 `127.0.0.1` 受 Chrome「本地网络访问」策略影响，可能要用户允许一次；`素材导入` 页提供了「已经启动了，进入导入」兜底链接。`tools/serve.py` 的 CORS 白名单放行 `*.github.io` 与本机 8780。
+- 从线上页面（`*.github.io`）跨域探测 `127.0.0.1` 已经没有用了（素材导入不再连本机服务）；`tools/serve.py` 的 CORS 白名单还在，只是给老 `/api` 用的。
+- **浏览器导入的坑**（`src/lib/import/`）：
+  - `ocr.ts` 用自托管的 tesseract 资源（`public/tesseract/`，worker + 4 个 core 变体 + `eng.traineddata`）。新版浏览器会先请求 `tesseract-core-relaxedsimd-lstm.wasm.js`，只放 simd 版本会 404，所以四个变体都要在；`npm run ocr:assets`（`tools/copy-tesseract.mjs`）从 `node_modules` 重新拷 worker 和 wasm，`eng.traineddata` 不在 npm 包里，要靠仓库里那份。
+  - 文件选择走 `onChange` 时先把 `Array.from(files)` 抄出来再清 `input.value`，否则读到的 `FileList` 已经空了（用得到的现象就是「选了文件但框里没反应」）。
+  - 分段标记的正则要把停顿长度限制成 `[6-9]|\d{2,}` 秒：原文里 5 秒的做菜步骤停顿也会匹配 `-second pause`，不限制就会多切。
+  - 标记数 ≠ 音频答题留白数时**不硬切**：整页原文给每题，并在 `localNote` 里写「待核对」。
+  - 第 1 题起点算不出来（前面有开场音乐 / 开场白），导入时写 0，界面上「试听 + 用当前位置」再保存。
 
 ## 界面风格
 

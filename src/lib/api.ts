@@ -1,4 +1,5 @@
 import type { Content, Summary } from "../types";
+import { hasLocal, loadLocal, localSummaries } from "./localStore";
 
 const abs = (path: string) => new URL(path, document.baseURI).href;
 
@@ -60,10 +61,32 @@ async function fetchJson<T>(url: string, label: string, init?: RequestInit): Pro
 }
 
 export async function loadIndex(): Promise<Summary[]> {
-  return fetchJson<Summary[]>(abs("content/index.json"), "内容索引", { cache: "no-cache" });
+  const local = await localSummaries();
+  let remote: Summary[] = [];
+  let failure: unknown = null;
+  try {
+    remote = await fetchJson<Summary[]>(abs("content/index.json"), "内容索引", {
+      cache: "no-cache",
+    });
+  } catch (err) {
+    failure = err;
+  }
+  // 本机素材不依赖网络：线上的索引读不到时，至少让素材库还能用
+  if (failure && local.length === 0) throw failure;
+  const merged = new Map(remote.map((item) => [item.id, item]));
+  for (const item of local) merged.set(item.id, item);
+  return [...merged.values()].sort(
+    (a, b) =>
+      a.book.localeCompare(b.book, "en") ||
+      a.unit.localeCompare(b.unit, "en", { numeric: true }) ||
+      a.title.localeCompare(b.title, "en", { numeric: true }),
+  );
 }
 
-export function loadContent(id: string): Promise<Content> {
+export async function loadContent(id: string): Promise<Content> {
+  // 本机导入的同 id 练习覆盖线上版本，重新导入只影响这台设备
+  const local = await loadLocal(id);
+  if (local) return local;
   let pending = contentCache.get(id);
   if (!pending) {
     pending = fetchJson<Content>(abs(`content/${id}.json`), "内容");
@@ -75,6 +98,7 @@ export function loadContent(id: string): Promise<Content> {
 
 /** 把一条练习的内容 JSON 和原文截图也备到本机（备课室「预下载全部」用）。 */
 export async function warmContent(id: string): Promise<void> {
+  if (await hasLocal(id)) return; // 本机素材的图本来就在本机
   const content = await loadContent(id);
   const images = new Set<string>();
   for (const question of content.questions) {

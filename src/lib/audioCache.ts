@@ -99,6 +99,7 @@ export function notifyCache(notice: CacheNotice) {
 
 /** 这条音频已经在本机了吗？（不下载） */
 export async function isCached(url: string): Promise<boolean> {
+  if (url.startsWith("blob:")) return true; // 本机素材：字节已经在 IndexedDB 里
   try {
     const hit = await readBlob(url);
     return Boolean(hit && hit.size > 0);
@@ -110,6 +111,12 @@ export async function isCached(url: string): Promise<boolean> {
 type Loaded = { blob: Blob; fromCache: boolean; stored: boolean; storeError: string | null };
 
 async function load(url: string, onProgress?: (fraction: number) => void): Promise<Loaded> {
+  if (url.startsWith("blob:")) {
+    // 本机素材的音频是对象 URL，再往 IndexedDB 写一份就是双倍占用
+    const blob = await (await fetch(url)).blob();
+    onProgress?.(1);
+    return { blob, fromCache: true, stored: true, storeError: null };
+  }
   try {
     const hit = await readBlob(url);
     if (hit && hit.size > 0) {
