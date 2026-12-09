@@ -971,6 +971,28 @@ html:has(.frame--page)::-webkit-scrollbar {
   line-height: var(--lh-body);
 }
 
+/* 底下一行：说明文字 + 题号位置开关。窄了自动换行，按钮不掉出卡片 */
+.player-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  margin-top: var(--sp-2);
+}
+
+.player-foot .hint {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
+.player-marks {
+  flex: none;
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--primary);
+}
+
 /* --------------------------------------------------------------- review */
 
 /* 矮窗口（笔记本、一体机的浏览器带工具栏时）：收紧页头、题号键和操作条，

@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { AudioState } from "../lib/useCachedAudio";
 import { audioUrl, formatTime } from "../lib/api";
 import { useCachedAudio } from "../lib/useCachedAudio";
@@ -60,6 +60,9 @@ export function PracticePage({ id, onNavigate }: Props) {
   const player = usePlayer(audio.url);
   const { time, playing, error: playError, fatal, toggle, play, pause, seek } = player;
   const nextItem = useNextItem(id);
+  // 题号位置默认不显示：屏幕投出来时，孩子一眼看到每道题在哪会降低练习难度。
+  // 老师需要时当场打开，换一条练习重新回到关闭。
+  const [showMarks, setShowMarks] = useState(false);
 
   const duration = player.duration || content?.duration || 0;
   const downloading = audio.status === "loading";
@@ -147,7 +150,7 @@ export function PracticePage({ id, onNavigate }: Props) {
           <span className="pill">{content.questions.length} 题</span>
           <span className="pill">{formatTime(content.duration)}</span>
           <CacheBadge audio={audio} fatal={fatal} />
-          {current > 0 && <span className="pill on">正在第 {current} 题</span>}
+          {showMarks && current > 0 && <span className="pill on">正在第 {current} 题</span>}
         </div>
       </header>
 
@@ -171,8 +174,8 @@ export function PracticePage({ id, onNavigate }: Props) {
               <Progress
                 value={time}
                 max={duration}
-                ticks={ticks}
-                tickLabels={tickLabels}
+                ticks={showMarks ? ticks : []}
+                tickLabels={showMarks ? tickLabels : []}
                 onSeek={(t) => seek(t)}
                 step={10}
                 label="整段进度"
@@ -181,9 +184,19 @@ export function PracticePage({ id, onNavigate }: Props) {
                 <span>{formatTime(time)}</span>
                 <span>{formatTime(duration)}</span>
               </div>
-              <p className="hint">
-                整段播放，含题干和 8 秒答题留白。竖线是每道题的起点，线上数字是题号。
-              </p>
+              <div className="player-foot">
+                <p className="hint">
+                  整段播放，含题干和 8 秒答题留白。
+                  {showMarks && " 竖线是每道题的起点，线上数字是题号。"}
+                </p>
+                <button
+                  type="button"
+                  className="btn ghost player-marks"
+                  onClick={() => setShowMarks((on) => !on)}
+                >
+                  {showMarks ? "隐藏题号位置" : "显示题号位置"}
+                </button>
+              </div>
             </div>
           </section>
 
@@ -193,7 +206,7 @@ export function PracticePage({ id, onNavigate }: Props) {
               {content.questions.map((q) => (
                 <button
                   key={q.no}
-                  className={`qkey${q.no === current ? " active" : ""}`}
+                  className={`qkey${showMarks && q.no === current ? " active" : ""}`}
                   onClick={() => locate(q.from)}
                   disabled={blocked}
                   aria-label={`定位到第 ${q.no} 题`}
