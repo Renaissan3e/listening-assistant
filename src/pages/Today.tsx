@@ -125,14 +125,30 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
     });
 
     const failures: string[] = [];
-    for (let i = 0; i < list.length; i++) {
-      const item = list[i];
-      setDownload((s) => (s ? { ...s, index: i, title: item.title, fraction: 0 } : s));
+    // 3 条并发：GitHub Pages 每条要 0.6–1.3 秒才给第一个字节，
+    // 串行时这些等待时间全浪费掉了；并发 3 条大约能把整体时间压到 1/3。
+    const CONCURRENCY = 3;
+    const fractions = new Map<string, number>();
+    let done = 0;
+    let next = 0;
+
+    const report = (title: string) => {
+      const values = [...fractions.values()];
+      const fraction = values.length
+        ? values.reduce((sum, value) => sum + value, 0) / values.length
+        : 0;
+      setDownload((s) => (s ? { ...s, index: done, title, fraction } : s));
+    };
+
+    const one = async (item: Summary) => {
+      fractions.set(item.id, 0);
+      report(item.title);
       try {
         if (!item.local) {
-          const result = await warmAudio(audioUrl(item.audio), (p) =>
-            setDownload((s) => (s ? { ...s, fraction: p } : s)),
-          );
+          const result = await warmAudio(audioUrl(item.audio), (p) => {
+            fractions.set(item.id, p);
+            report(item.title);
+          });
           if (!result.stored) {
             failures.push(`${item.title}：音频没能存到本机（${result.storeError ?? "未知原因"}）`);
           }
@@ -145,8 +161,20 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
       } catch (err) {
         failures.push(`${item.title}：内容或原文截图没能备到本机（${message(err)}）`);
       }
-      setDownload((s) => (s ? { ...s, index: i + 1, fraction: 0 } : s));
-    }
+      fractions.delete(item.id);
+      done += 1;
+      report(item.title);
+    };
+
+    await Promise.all(
+      Array.from({ length: Math.min(CONCURRENCY, list.length) }, async () => {
+        for (;;) {
+          const index = next++;
+          if (index >= list.length) return;
+          await one(list[index]);
+        }
+      }),
+    );
 
     await refreshCached(list);
     setDownload({
@@ -161,6 +189,9 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
 
   const cachedCount = picked.filter((item) => cached[item.id]).length;
   const seconds = picked.reduce((sum, item) => sum + item.duration, 0);
+  // 音频统一转成 64 kbps 单声道，1 秒约 8 kB，用时长就能估出还要下多少
+  const missing = picked.filter((item) => !cached[item.id] && !item.local);
+  const missingMb = Math.round(missing.reduce((sum, item) => sum + (item.duration * 8) / 1024, 0));
 
   return (
     <div className="frame frame--page">
@@ -169,7 +200,8 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
           <h1>备课室</h1>
           <p>
             {picked.length
-              ? `共 ${picked.length} 条 · 合计 ${totalTime(seconds)} · 已缓存 ${cachedCount}/${picked.length}`
+              ? `共 ${picked.length} 条 · 合计 ${totalTime(seconds)} · 已缓存 ${cachedCount}/${picked.length}` +
+                (missing.length ? ` · 待下载约 ${missingMb} MB` : "")
               : "把今天要讲的练习排好队，一键开始。"}
           </p>
         </div>
@@ -180,7 +212,7 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
             </button>
             <button className="btn" onClick={downloadAll} disabled={download?.running}>
               {download?.running
-                ? `预下载中 ${Math.min(download.index + 1, download.total)}/${download.total}`
+                ? `预下载中 ${download.index}/${download.total}`
                 : "预下载全部音频"}
             </button>
             {confirmClear ? (
@@ -215,8 +247,8 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
         <div className={`card notice${download.failures.length ? " error" : ""}`}>
           {download.running ? (
             <>
-              正在预下载第 {Math.min(download.index + 1, download.total)} / {download.total} 条：
-              {download.title} · {Math.round(download.fraction * 100)}%
+              正在预下载 {download.total} 条 · 已完成 {download.index} 条 ·{" "}
+              {Math.round(download.fraction * 100)}%（3 条同时下载）
             </>
           ) : download.failures.length ? (
             <>
