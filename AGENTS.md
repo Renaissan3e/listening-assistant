@@ -51,7 +51,7 @@
 - `loadIndex()` 把本机条目并进线上索引（同 id 覆盖），`loadContent()` 优先本机。所以本机导入不影响线上那 27 条，重新导入只改这台设备。
 - 本机条目在 `Summary` 上带 `local` / `localNote`（待核对原因）/ `firstFrom`（第 1 题起点，界面可改）。
 - 每道题可能有 `covers`：**这道题覆盖的印刷题号数组**（如 `[1, 2, 3]`）。只有成组题的练习才有——一次答题留白覆盖好几道印刷题（印刷页写「answer Questions 1 and 2」）时，讲评页据此显示「第 1–3 题 / 共 7 题」，否则屏幕上的题号和学案上的对不上；没有这个字段的练习照旧显示「第 N 题」。解析见 `tools/prepare/lib_covers.py`。
-- 音频：`public/audio/<id>.mp3`，267 MB；站点启动时按文件缓存到 IndexedDB。
+- 音频：`public/audio/<id>.mp3`，80 MB（64 kbps 单声道，`tools/prepare/shrink_audio.py` 转）；站点启动时按文件缓存到 IndexedDB。
 - 原文/题目截图：`public/source/<id>.jpg`、`public/sheet/<id>.jpg`。
 - 不切音频文件，只存秒数；改切点只改 JSON。
 
@@ -60,6 +60,8 @@
 - **`public/sw.js` 的 `DATA` 必须和 `src/lib/api.ts` 的 `CONTENT_CACHE` 同名同版本**（现在都是 `listening-data-v6`）。service worker 接管之前，页面读到的内容 JSON 由 `api.ts` 写进同一个桶；两边不一致，断网时就会读不到或读到旧的。
 - **改过 `public/content/*.json` 之后要把这个版本号提一级**（`sw.js` 的 `DATA_VERSION` + `api.ts` 的 `CONTENT_CACHE` 一起改）。不提版本的话，断网的机器会继续用旧桶里的 JSON；`sw.js` 的 `activate` 会把旧桶删掉。
 - 从线上页面（`*.github.io`）跨域探测 `127.0.0.1` 已经没有用了（素材导入不再连本机服务）；`tools/serve.py` 的 CORS 白名单还在，只是给老 `/api` 用的。
+- 下载速度：GitHub Pages 在国内约 0.2–0.4 MB/s，所以音频压到 64 kbps 单声道（`tools/prepare/shrink_audio.py`，267 → 80 MB）；
+  备课室预下载 3 条并发；`useNextItem` 在当前这条缓存好后预取「下一条」。改这几处时别退回串行。
 - **浏览器导入的坑**（`src/lib/import/`）：
   - `ocr.ts` 用自托管的 tesseract 资源（`public/tesseract/`，worker + 4 个 core 变体 + `eng.traineddata`）。新版浏览器会先请求 `tesseract-core-relaxedsimd-lstm.wasm.js`，只放 simd 版本会 404，所以四个变体都要在；`npm run ocr:assets`（`tools/copy-tesseract.mjs`）从 `node_modules` 重新拷 worker 和 wasm，`eng.traineddata` 不在 npm 包里，要靠仓库里那份。
   - 文件选择走 `onChange` 时先把 `Array.from(files)` 抄出来再清 `input.value`，否则读到的 `FileList` 已经空了（用得到的现象就是「选了文件但框里没反应」）。
