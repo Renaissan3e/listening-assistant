@@ -59,7 +59,6 @@
   --sp-14: 56px;
 
   --hit: 44px; /* 触屏最小命中区 */
-  --rail: 64px; /* 讲评页收起那一栏的窄边宽度 */
   --frame-max: 1680px; /* 与 .topbar-inner 同值：标题和品牌名对齐 */
   --frame-pad: 20px;
   --topbar-h: 48px;
@@ -449,6 +448,12 @@ html:has(.frame--page)::-webkit-scrollbar {
   scrollbar-width: none;
 }
 
+/* 讲评页右端的「第 N 题 / 共 M 题」：不换行，窄屏也不挤掉题号键 */
+.head-count {
+  flex: none;
+  white-space: nowrap;
+}
+
 .row-actions {
   margin-left: auto;
   display: flex;
@@ -458,55 +463,86 @@ html:has(.frame--page)::-webkit-scrollbar {
   gap: var(--sp-2);
 }
 
-/* 贴底操作条：练习 / 答案 / 讲评共用。wrap 是必须的——窄屏上五个按钮排不进一行。 */
+/* 讲评页贴底操作条：第一行进度 + 时间，第二行左中右三组按钮。
+   窄屏允许换行/堆叠，但整页不滚、触屏可点。 */
 .actionbar {
   flex: none;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-3) var(--sp-4);
-  min-height: 76px;
-  padding: var(--sp-2) var(--sp-3);
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow-md);
 }
 
-.actionbar__main {
-  flex: 1 1 320px;
+.actionbar__timeline {
   min-width: 0;
 }
 
-.actionbar__actions {
-  flex: none;
+.actionbar__controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+  min-width: 0;
+}
+
+.actionbar__nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--sp-2);
+  min-width: 0;
 }
 
-.actionbar__actions .btn {
-  min-height: 52px;
-  padding: 0 var(--sp-5);
-  font-size: var(--fs-md);
-}
-
-.actionbar__actions .btn--play {
-  min-width: 150px;
-  font-size: var(--fs-lg);
+.actionbar__play {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-width: 0;
 }
 
 .actionbar__next {
-  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.actionbar__next:empty {
+  display: none;
+}
+
+.actionbar__controls .btn {
+  min-height: 52px;
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-md);
+}
+
+.actionbar__play .btn--play {
+  min-width: 168px;
+  padding: 0 var(--sp-5);
+  font-size: var(--fs-lg);
 }
 
 .actionbar__next .btn {
-  min-height: 52px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.actionbar__next-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .actionbar__note {
-  flex: 1 1 100%;
   font-size: var(--fs-sm);
   color: var(--warn);
 }
@@ -996,7 +1032,7 @@ html:has(.frame--page)::-webkit-scrollbar {
 /* --------------------------------------------------------------- review */
 
 /* 矮窗口（笔记本、一体机的浏览器带工具栏时）：收紧页头、题号键和操作条，
-   让题号、两张卡片和播放键还是能同时站在屏幕上。 */
+   让题号、原文舞台和播放键还是能同时站在屏幕上。 */
 @media (max-height: 720px) {
   .frame--app {
     padding-block: var(--sp-3) var(--sp-2);
@@ -1008,35 +1044,35 @@ html:has(.frame--page)::-webkit-scrollbar {
     min-height: 56px;
   }
 
-  .pane {
-    min-height: 0;
-  }
-
   .qkey {
     height: 48px;
     min-width: 48px;
     font-size: var(--fs-xl);
   }
 
-  /* 提高一级：基础规则在文件后面，同权重会被它盖回去 */
-  .frame--app .pane-head {
+  .stage-head {
     padding: var(--sp-1) var(--sp-3);
   }
 
   .actionbar {
-    min-height: 68px;
+    gap: var(--sp-1);
+    padding-bottom: var(--sp-2);
   }
 
-  .actionbar__actions .btn {
+  .actionbar .progress-hit {
+    padding: var(--sp-2) 0;
+  }
+
+  .actionbar .time-row {
+    margin-top: var(--sp-1);
+  }
+
+  .actionbar__controls .btn {
     min-height: 48px;
     padding: 0 var(--sp-4);
   }
 
-  .actionbar__next .btn {
-    min-height: 48px;
-  }
-
-  .actionbar__actions .btn--play {
+  .actionbar__play .btn--play {
     min-width: 140px;
     font-size: var(--fs-md);
   }
@@ -1747,33 +1783,6 @@ html:has(.frame--page)::-webkit-scrollbar {
     grid-template-columns: 1fr;
   }
 
-  .actionbar__main {
-    flex: 1 1 100%;
-  }
-
-  .actionbar__actions {
-    flex: 1 1 100%;
-  }
-
-  .actionbar__actions .btn {
-    flex: 1 1 auto;
-    padding: 0 var(--sp-4);
-  }
-
-  .actionbar__actions .btn--play {
-    flex: 1 1 100%;
-    order: -1;
-  }
-
-  .actionbar__next {
-    margin-left: 0;
-    flex: 1 1 100%;
-  }
-
-  .actionbar__next .btn {
-    width: 100%;
-  }
-
   .player-card {
     flex-direction: column;
     align-items: stretch;
@@ -1802,40 +1811,7 @@ html:has(.frame--page)::-webkit-scrollbar {
   }
 }
 
-/* ------------------------------------------------- 讲评：题目 + 原文截图 */
-
-/* 无 sheet 的兜底分支（将来导入一条没有题目页的练习时才会出现） */
-.q-stem {
-  margin: 0;
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  line-height: var(--lh-body);
-}
-
-.q-options {
-  margin: var(--sp-4) 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: var(--sp-2) var(--sp-5);
-}
-
-.q-options li {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-3);
-  font-size: var(--fs-md);
-  line-height: var(--lh-body);
-}
-
-.q-opt-label {
-  flex: 0 0 16px;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-}
+/* ------------------------------------------------- 讲评：单栏原文舞台 */
 
 .zoom-ctl {
   display: flex;
@@ -1843,15 +1819,6 @@ html:has(.frame--page)::-webkit-scrollbar {
   padding: 3px;
   border-radius: var(--radius-full);
   background: var(--surface-2);
-}
-
-/* 缩放控件靠右，收起键贴在它右边；没有缩放控件的栏，收起键自己靠右 */
-.pane-head > .zoom-ctl {
-  margin-left: auto;
-}
-
-.zoom-ctl + .pane-toggle {
-  margin-left: var(--sp-2);
 }
 
 .zoom-ctl .seg-btn {
@@ -1866,7 +1833,215 @@ html:has(.frame--page)::-webkit-scrollbar {
   width: 100%;
   height: auto;
   border-radius: var(--radius-xs);
-  background: #ffffff;
+  background: var(--surface);
+}
+
+/* 舞台：一张卡片吃掉中间高度；NowLine 固定在栏头下，正文在 .review-body 里滚 */
+.stage {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.stage-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.stage-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.stage-name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex: none;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stage-name::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+.stage-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.stage-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+
+.stage-toggle {
+  min-height: var(--hit);
+  min-width: 64px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--primary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stage-toggle:hover {
+  background: var(--primary-soft);
+}
+
+.review-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+}
+
+/* 盲听：原文收起时舞台中央只留一张提示卡 */
+.blind {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-5);
+  overflow: auto;
+}
+
+.blind-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  max-width: 420px;
+  padding: var(--sp-6);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  text-align: center;
+}
+
+.blind-title {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: var(--lh-snug);
+}
+
+.blind-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+/* 贴底操作条：≤1200px 中间播放组独占一行，上一题/下一题与下一条并排 */
+@media (max-width: 1200px) {
+  .actionbar__controls {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .actionbar__play {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+}
+
+/* 窄窗口：页头换行，题号键仍横向滑；不溢出 */
+@media (max-width: 1100px) {
+  .frame--app > .frame__head {
+    flex-wrap: wrap;
+    height: auto;
+    gap: var(--sp-2) var(--sp-3);
+  }
+
+  .head-title {
+    flex: 1 1 100%;
+  }
+
+  .head-grid {
+    flex: 1 1 0;
+    justify-content: flex-start;
+  }
+
+  /* 窄屏上练习页的内容比一屏高：让中间那块自己滚，别裁掉题号键 */
+  .frame--app > .frame__body {
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+
+  .practice-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 手机：操作条三组堆叠，触屏按钮高度不缩水 */
+@media (max-width: 640px) {
+  .actionbar {
+    padding: var(--sp-2);
+  }
+
+  .actionbar__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+  }
+
+  .actionbar__play {
+    order: -1;
+    flex: 1 1 100%;
+  }
+
+  .actionbar__play .btn--play {
+    flex: 1 1 auto;
+  }
+
+  .actionbar__nav {
+    flex: 1 1 100%;
+  }
+
+  .actionbar__nav .btn {
+    flex: 1 1 0;
+    padding: 0 var(--sp-3);
+  }
+
+  .actionbar__next {
+    flex: 1 1 100%;
+  }
+
+  .actionbar__next .btn {
+    width: 100%;
+  }
+
+  .stage-head {
+    padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-3);
+  }
 }
 
 /* ---------------------------------------------------------- practice qstrip */
@@ -1897,244 +2072,6 @@ html:has(.frame--page)::-webkit-scrollbar {
 
 .seg-btn--mode::after {
   inset: -4px -2px;
-}
-
-/* ------------------------------------------------- 讲评：左右两栏同屏 */
-
-/* 左边题目页、右边原文，两栏一起吃掉中间的高度；各自在栏内滚动，
-   所以整页不用滑。收起一栏时它收成一条窄边，另一栏接管全部宽度。
-   用 flex 而不是 grid：grid 的 5fr/7fr → 64px 混合单位没法过渡，
-   收放的动画就没了。 */
-.panes {
-  display: flex;
-  gap: var(--sp-3);
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.pane-sheet,
-.pane-text {
-  flex: 5 1 0;
-}
-
-.pane-text {
-  flex-grow: 7;
-}
-
-.panes[data-sheet="off"] .pane-sheet,
-.panes[data-text="off"] .pane-text {
-  flex-grow: 0;
-  flex-basis: var(--rail);
-}
-
-/* 双收起在 JS 层已经不可能发生；这条是 CSS 层的兜底 */
-.panes[data-sheet="off"][data-text="off"] {
-  justify-content: space-between;
-}
-
-.pane {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  transition:
-    flex-grow 220ms ease,
-    flex-basis 220ms ease;
-}
-
-.pane-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);
-  border-bottom: 1px solid var(--line);
-}
-
-.pane-title {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-width: 0;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pane-title::before {
-  content: "";
-  flex: none;
-  width: 4px;
-  height: 14px;
-  border-radius: 2px;
-  background: var(--primary);
-}
-
-.pane-toggle {
-  margin-left: auto;
-  min-height: var(--hit);
-  min-width: 64px;
-  padding: 0 var(--sp-3);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--primary);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.pane-toggle:hover {
-  background: var(--primary-soft);
-}
-
-/* 收起的那一栏：64px 竖排窄边。整条都能点，标题居中竖排，
-   下面一枚箭头指回它原来在的那一侧。 */
-.pane.is-off {
-  justify-content: stretch;
-}
-
-.pane.is-off .pane-head {
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-4) 0;
-  border-bottom: 0;
-  border-radius: inherit;
-  cursor: pointer;
-  transition: background-color 160ms ease;
-}
-
-.pane.is-off .pane-head:hover {
-  background: var(--primary-soft);
-}
-
-.pane.is-off .pane-title {
-  display: block;
-  writing-mode: vertical-rl;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  color: var(--muted);
-}
-
-.pane.is-off .pane-title::before {
-  display: none;
-}
-
-/* 收起时正文不占位：否则栏头挤在上半截，竖排标题落不到中线 */
-.pane.is-off .pane-body {
-  flex: 0 0 0;
-  min-height: 0;
-  padding: 0;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.pane.is-off .pane-toggle {
-  margin: 0;
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border-radius: var(--radius-full);
-  background: var(--primary-soft);
-}
-
-.pane-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  padding: var(--sp-3) var(--sp-4) var(--sp-4);
-  transition: opacity 160ms ease;
-}
-
-.question-body {
-  padding: var(--sp-4);
-}
-
-/* 窄窗口（笔记本半边、平板）：两栏改上下，仍然不整页滑 */
-@media (max-width: 1100px) {
-  .panes,
-  .panes[data-sheet="off"],
-  .panes[data-text="off"] {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .pane {
-    flex: 1 1 0;
-  }
-
-  /* 竖着的窄边只管并排布局：叠放时收起条是横的，高度由 .pane.is-off 定 */
-  .panes[data-sheet="off"] .pane-sheet,
-  .panes[data-text="off"] .pane-text {
-    flex-basis: auto;
-  }
-
-  .pane.is-off {
-    flex: 0 0 auto;
-    height: 56px;
-    flex-direction: row;
-  }
-
-  /* 上下叠放时收起的栏是一条横边，不是竖条：标签转回横排，展开键挨着它 */
-  .pane.is-off .pane-head {
-    flex: 1;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 var(--sp-3) 0 var(--sp-4);
-    border-bottom: 0;
-  }
-
-  .pane.is-off .pane-title {
-    writing-mode: horizontal-tb;
-    letter-spacing: 0;
-    color: var(--fg);
-  }
-
-  .pane.is-off .pane-toggle {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  /* 上下叠放时展开方向是竖直的：左右箭头转成上下 */
-  .pane.is-off .pane-toggle svg {
-    transform: rotate(90deg);
-  }
-
-  /* 窄屏上练习页的内容比一屏高：让中间那块自己滚，别裁掉题号键 */
-  .frame--app > .frame__body {
-    justify-content: flex-start;
-    overflow-y: auto;
-  }
-
-  .practice-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .frame--app > .frame__head {
-    flex-wrap: wrap;
-    height: auto;
-  }
-
-  .head-title {
-    flex: 1 1 100%;
-  }
-
-  .head-grid {
-    flex: 1 1 100%;
-    justify-content: flex-start;
-  }
 }
 
 /* ------------------------------------------- 讲评：题目 / 答题中 + 逐词跟读 */
@@ -2390,5 +2327,19 @@ button.word:not(.now):hover {
 
   .now-text {
     font-size: var(--fs-lg);
+  }
+}
+
+/* 手机 / 极矮窗口：固定一屏会把这时的舞台挤到看不见 NowLine。
+   改成整页可滚并给舞台保底高度；教室大屏（宽 >640 且高 >620）仍保持整页不滚。 */
+@media (max-width: 640px), (max-height: 620px) {
+  .frame--app {
+    height: auto;
+    min-height: calc(100dvh - var(--topbar-h));
+    overflow: visible;
+  }
+
+  .stage {
+    min-height: max(320px, 50dvh);
   }
 }

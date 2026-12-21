@@ -9,8 +9,7 @@ import { useContent } from "../lib/useContent";
 import { usePlayer } from "../lib/usePlayer";
 import { useNextItem } from "../lib/nextItem";
 import { useShotFollow } from "../lib/shotRows";
-import { gridLabel, isWholePassage, questionLabel } from "../lib/covers";
-import { lineText } from "../lib/lines";
+import { gridLabel, isWholePassage, printedTotal, questionLabel } from "../lib/covers";
 
 type Props = {
   id: string;
@@ -23,14 +22,10 @@ type Range = { from: number; to: number };
 /** 题目：播到提示音就停；答题中：连 8 秒答题留白一起播完。 */
 type Phase = "question" | "answer";
 
-/** Which pane, if any, is folded away. Collapsing one always opens the other. */
-type Off = "none" | "sheet" | "text";
-
 type Saved = { q: number; time: number; showText: boolean };
 type Store = Record<string, Saved>;
 
 const SAVE_KEY = "listening.review.v1";
-
 
 function readStore(): Store {
   try {
@@ -66,14 +61,21 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   const audio = useCachedAudio(content ? audioUrl(content.audio) : null);
   const player = usePlayer(audio.url);
   const { time, playing, error: playError, fatal, toggle, play, pause, seek, setStop } = player;
-  // Phones stack the two panes, where showing both leaves each one ~100px tall.
-  // Start with the transcript folded there; the strip keeps an "展开" key.
-  const [off, setOff] = useState<Off>(() =>
-    window.matchMedia("(max-width: 640px)").matches ? "text" : "none",
+  // Phones start with the transcript folded; the stage keeps an "展开原文" key.
+  const [showText, setShowText] = useState(
+    () => !window.matchMedia("(max-width: 640px)").matches,
   );
   const [zoom, setZoom] = useState(1);
   const [phase, setPhase] = useState<Phase>("question");
   const nextItem = useNextItem(id);
+
+  const downloading = audio.status === "loading";
+  const blocked = !audio.url || downloading || fatal;
+  const blockedWhy = fatal
+    ? playError ?? "音频不可用"
+    : downloading
+      ? `音频还在下载 ${Math.round(audio.progress * 100)}%`
+      : audio.problem ?? "音频不可用";
 
   const question = content?.questions.find((item) => item.no === q) ?? content?.questions[0];
   const total = content?.questions.length ?? 0;
@@ -142,9 +144,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     [id, locate, onNavigate, question, total],
   );
 
-  // 收起一栏就把另一栏展开：两栏同时收起在状态上不可能发生。
-  const toggleSheet = () => setOff((v) => (v === "sheet" ? "none" : "sheet"));
-  const toggleText = () => setOff((v) => (v === "text" ? "none" : "text"));
+  const toggleText = () => setShowText((v) => !v);
 
   // ── resume after a reload or a crash ──────────────────────────────────────
   const restoreRef = useRef<number | null>(null);
@@ -153,7 +153,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   useEffect(() => {
     const saved = readStore()[id];
     if (!saved) return;
-    setOff(saved.showText === false ? "text" : "none");
+    setShowText(saved.showText !== false);
     restoreRef.current = saved.q === q ? saved.time : null;
     // Only when the exercise changes; question changes keep the live state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -162,10 +162,13 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   const latest = useRef({ id, q, time, showText: true });
 
   useEffect(() => {
-    latest.current = { id, q, time, showText: off !== "text" };
+    latest.current = { id, q, time, showText };
   });
 
   const flush = useCallback(() => {
+    // 等到音频就绪、定位 effect 消费完 restoreRef 之后再写：挂载时的 time=0
+    // 不能把上一次保存的播放位置覆盖掉。
+    if (!entered.current) return;
     const now = latest.current;
     writeSaved(now.id, { q: now.q, time: now.time, showText: now.showText });
   }, []);
@@ -174,7 +177,7 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   // are written straight away; only the playhead is throttled.
   useEffect(() => {
     flush();
-  }, [id, q, off, flush]);
+  }, [id, q, showText, flush]);
 
   useEffect(() => {
     const handle = window.setTimeout(flush, 250);
@@ -195,15 +198,19 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
 
   // Locating a question only moves the playhead; the teacher presses play.
   // Changing 题目/答题中 does NOT run this: it only retargets the stop point.
+  // Wait for audio.url before consuming the restore point: the cached-audio hook
+  // resolves after the first content render, and its src change resets time to 0.
   useEffect(() => {
     if (!questionRange) return;
     setPhase("question");
     setRange(questionRange);
+    if (!audio.url) return;
     if (!entered.current) {
       entered.current = true;
       const saved = restoreRef.current;
       restoreRef.current = null;
       if (saved != null && saved > questionRange.from + 0.2 && saved < questionRange.to - 0.2) {
+        pause();
         seek(saved);
       } else {
         pause();
@@ -241,10 +248,16 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     if (!content || !question) return;
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+      if (
+        target &&
+        (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(target.tagName) ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
       if (e.code === "Space") {
         e.preventDefault();
-        if (range) toggle(range.from, range.to);
+        if (!blocked && range) toggle(range.from, range.to);
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
         go(question.no + 1);
@@ -258,13 +271,15 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [content, go, pushDigit, question, range, toggle]);
+  }, [blocked, content, go, pushDigit, question, range, toggle]);
 
   // ── screenshot follow ─────────────────────────────────────────────────────
   const bodyRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const shot = question?.transcript;
-  useShotFollow(shot, question?.lines ?? [], time, bodyRef, svgRef, zoom);
+  // Passing 0 while collapsed makes the follow effect run again on expand, so a
+  // paused question scrolls straight back to the current word.
+  useShotFollow(shot, question?.lines ?? [], time, bodyRef, svgRef, showText ? zoom : 0);
 
   if (error) {
     return (
@@ -290,22 +305,23 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
           </div>
           <div className="head-grid">
             {Array.from({ length: content?.questions.length ?? 8 }, (_, i) => (
-              <div className="skeleton" key={i} style={{ width: "56px", height: "56px" }} />
+              <div
+                className="skeleton"
+                key={i}
+                style={{ width: "56px", height: "56px", flex: "0 0 auto" }}
+              />
             ))}
           </div>
+          <div className="skeleton head-count" style={{ width: "120px", height: "30px" }} />
         </header>
-        <div className="panes">
-          <section className="card pane pane-sheet">
-            <div className="pane-body">
-              <div className="skeleton" style={{ height: "100%" }} />
-            </div>
-          </section>
-          <section className="card pane pane-text">
-            <div className="pane-body">
-              <div className="skeleton" style={{ height: "100%" }} />
-            </div>
-          </section>
-        </div>
+        <section className="card stage">
+          <header className="stage-head">
+            <div className="skeleton" style={{ width: "160px", height: "16px" }} />
+          </header>
+          <div className="review-body">
+            <div className="skeleton" style={{ height: "100%" }} />
+          </div>
+        </section>
       </div>
     );
   }
@@ -326,20 +342,6 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
       : null;
   const answerIn = answerLeft != null ? Math.max(1, Math.floor(answerLeft)) : null;
 
-  const stem = question.stem?.trim() ?? "";
-  const fallbackStem = stem
-    ? null
-    : (question.lines.find((line) => line.kind === "question") ?? null);
-  const fallbackText = fallbackStem ? lineText(fallbackStem) : "";
-  const showQuestionCard = !!(stem || fallbackText || question.options?.length);
-
-  const downloading = audio.status === "loading";
-  const blocked = !audio.url || downloading || fatal;
-  const blockedWhy = fatal
-    ? playError ?? "音频不可用"
-    : downloading
-      ? `音频还在下载 ${Math.round(audio.progress * 100)}%`
-      : audio.problem ?? "音频不可用";
   const playLabel = downloading
     ? `下载中 ${Math.round(audio.progress * 100)}%`
     : playing
@@ -381,13 +383,9 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   };
 
   const whole = isWholePassage(content.questions);
-  // 用「·」而不是括号：收起的窄栏里竖排标题会把全角括号转成横的，很难看
-  const sheetLabel = whole
-    ? "题目页 · 含答案 · 整篇"
-    : question.covers && question.covers.length > 1
-      ? `题目页 · 含答案 · ${questionLabel(question)}`
-      : "题目页 · 含答案";
-  const headLabel = whole ? "整篇访谈" : questionLabel(question);
+  const countLabel = whole
+    ? "整篇访谈"
+    : `${questionLabel(question)} / 共 ${printedTotal(content.questions) ?? total} 题`;
 
   return (
     <div className="frame frame--app">
@@ -412,77 +410,26 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
             </button>
           ))}
         </div>
+
+        <span className="pill head-count">{countLabel}</span>
       </header>
 
-      <div
-        className="panes"
-        data-sheet={off === "sheet" ? "off" : "on"}
-        data-text={off === "text" ? "off" : "on"}
-      >
-        {content.sheet ? (
-          <section className={`card pane pane-sheet${off === "sheet" ? " is-off" : ""}`}>
-            <header className="pane-head" onClick={off === "sheet" ? toggleSheet : undefined}>
-              <span className="pane-title">{sheetLabel}</span>
-              <button
-                className="pane-toggle"
-                onClick={(event) => {
-                  // 栏头整条也能点，别让冒泡把这次点击再翻回去
-                  event.stopPropagation();
-                  toggleSheet();
-                }}
-                aria-expanded={off !== "sheet"}
-                aria-label={off === "sheet" ? `展开${sheetLabel}` : "收起题目页"}
-              >
-                {off === "sheet" ? <Icon name="next" size={20} /> : "收起"}
-              </button>
-            </header>
-            <div className="pane-body">
-              <img
-                className="shot"
-                src={new URL(content.sheet.image, document.baseURI).href}
-                alt="练习册题目页，答案已标出"
-              />
-            </div>
-          </section>
-        ) : (
-          showQuestionCard && (
-            <section className="card pane pane-sheet">
-              <header className="pane-head">
-                <span className="pane-title">{headLabel}</span>
-              </header>
-              <div className="pane-body question-body">
-                {stem ? (
-                  <p className="q-stem">{stem}</p>
-                ) : (
-                  <p className="q-stem">{fallbackText}</p>
-                )}
-                {!!question.options?.length && (
-                  <ul className="q-options">
-                    {question.options.map((option, i) => (
-                      <li key={i}>
-                        <span className="q-opt-label">{"abcdefgh"[i] ?? i + 1}</span>
-                        {option}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </section>
-          )
-        )}
-
-        <section className={`card pane pane-text${off === "text" ? " is-off" : ""}`}>
-          <header className="pane-head" onClick={off === "text" ? toggleText : undefined}>
-            <span className="pane-title">听力原文</span>
-            {off !== "text" && shot && (
+      <section className="card stage">
+        <header className="stage-head">
+          <div className="stage-title">
+            <span className="stage-name">听力原文</span>
+            {showText && <span className="stage-hint">逐词跟读 · 点词跳转</span>}
+          </div>
+          <div className="stage-tools">
+            {showText && shot && (
               <div className="zoom-ctl" role="group" aria-label="原文大小">
                 {[1, 1.5, 2].map((value) => (
                   <button
+                    type="button"
                     key={value}
                     className={`seg-btn${zoom === value ? " on" : ""}`}
-                    onClick={() => {
-                      setZoom(value);
-                    }}
+                    onClick={() => setZoom(value)}
+                    aria-pressed={zoom === value}
                   >
                     {value === 1 ? "适应宽度" : `${value}×`}
                   </button>
@@ -490,65 +437,77 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
               </div>
             )}
             <button
-              className="pane-toggle"
-              onClick={(event) => {
-                event.stopPropagation();
-                toggleText();
-              }}
-              aria-expanded={off !== "text"}
-              aria-label={off === "text" ? "展开听力原文" : "收起听力原文"}
+              type="button"
+              className="stage-toggle"
+              onClick={toggleText}
+              aria-expanded={showText}
+              aria-label={showText ? "收起听力原文" : "展开听力原文"}
             >
-              {off === "text" ? <Icon name="prev" size={20} /> : "收起"}
+              {showText ? "收起" : "展开原文"}
             </button>
-          </header>
+          </div>
+        </header>
 
-          {off !== "text" && shot && (
-            <NowLine
-              lines={question.lines}
-              time={time}
-              onSeek={seek}
-              onPlayLine={playLine}
-              answerIn={answerIn}
-            />
-          )}
+        {showText ? (
+          <>
+            {shot && (
+              <NowLine
+                lines={question.lines}
+                time={time}
+                onSeek={seek}
+                onPlayLine={playLine}
+                answerIn={answerIn}
+              />
+            )}
 
-          {shot ? (
-            <div className="pane-body" ref={bodyRef}>
-              <svg
-                className="shot"
-                ref={svgRef}
-                style={{ width: `${zoom * 100}%` }}
-                viewBox={`0 ${shot.top} ${shot.width} ${shot.bottom - shot.top}`}
-                preserveAspectRatio="xMidYMin meet"
-                role="img"
-                aria-label="听力原文截图"
-              >
-                <image
-                  href={new URL(shot.image, document.baseURI).href}
-                  width={shot.width}
-                  height={shot.height}
-                />
-              </svg>
+            {shot ? (
+              <div className="review-body" ref={bodyRef}>
+                <svg
+                  className="shot"
+                  ref={svgRef}
+                  style={{ width: `${zoom * 100}%` }}
+                  viewBox={`0 ${shot.top} ${shot.width} ${shot.bottom - shot.top}`}
+                  preserveAspectRatio="xMidYMin meet"
+                  role="img"
+                  aria-label="听力原文截图"
+                >
+                  <image
+                    href={new URL(shot.image, document.baseURI).href}
+                    width={shot.width}
+                    height={shot.height}
+                  />
+                </svg>
+              </div>
+            ) : (
+              <div className="review-body text-body" ref={bodyRef}>
+                {question.lines.length > 0 ? (
+                  <Transcript
+                    lines={question.lines}
+                    time={time}
+                    onSeek={seek}
+                    onPlayLine={playLine}
+                  />
+                ) : (
+                  <p className="hint">这条练习没有原文区域。</p>
+                )}
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="blind">
+            <div className="blind-card">
+              <div className="blind-title">盲听中</div>
+              <p className="blind-hint">原文已收起，先专心听；需要时再展开。</p>
+              <button type="button" className="btn primary" onClick={toggleText}>
+                展开原文
+              </button>
             </div>
-          ) : (
-            <div className="pane-body text-body" ref={bodyRef}>
-              {question.lines.length > 0 ? (
-                <Transcript
-                  lines={question.lines}
-                  time={time}
-                  onSeek={seek}
-                  onPlayLine={playLine}
-                />
-              ) : (
-                <p className="hint">这条练习没有原文区域。</p>
-              )}
-            </div>
-          )}
-        </section>
-      </div>
+          </div>
+        )}
+      </section>
 
       <div className="actionbar">
-        <div className="actionbar__main">
+        <div className="actionbar__timeline">
           <Progress
             value={position}
             max={length}
@@ -570,80 +529,86 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
           </div>
         </div>
 
-        <div className="actionbar__actions">
-          <div
-            className="phase-switch"
-            role="group"
-            aria-label="播放范围"
-          >
+        <div className="actionbar__controls">
+          <div className="actionbar__nav">
             <button
-              type="button"
-              className={`phase-btn${phase === "question" ? " on" : ""}`}
-              onClick={() => choosePhase("question")}
-              aria-pressed={phase === "question"}
-              title="只播题目，到提示音就停"
+              className="btn"
+              onClick={() => go(question.no - 1)}
+              disabled={question.no <= 1}
             >
-              题目
+              <Icon name="prev" size={20} /> 上一题
             </button>
             <button
-              type="button"
-              className={`phase-btn${phase === "answer" ? " on" : ""}`}
-              onClick={() => choosePhase("answer")}
-              aria-pressed={phase === "answer"}
-              disabled={!canAnswer}
-              title={
-                canAnswer
-                  ? "连答题留白一起播，留出 8 秒给学生作答"
-                  : "这条练习没有单独的答题留白"
-              }
+              className="btn"
+              onClick={() => go(question.no + 1)}
+              disabled={question.no >= total}
             >
-              答题中
+              下一题 <Icon name="next" size={20} />
             </button>
           </div>
-          <button
-            className="btn"
-            onClick={() => go(question.no - 1)}
-            disabled={question.no <= 1}
-          >
-            <Icon name="prev" size={20} /> 上一题
-          </button>
-          <button
-            className="btn primary btn--play"
-            onClick={() => toggle(range.from, range.to)}
-            disabled={blocked}
-            aria-label={blocked ? `不能播放：${blockedWhy}` : playLabel}
-          >
-            <Icon name={playing ? "pause" : "play"} size={20} />
-            {playLabel}
-          </button>
-          <button className="btn" onClick={playQuestion}>
-            <Icon name="replay" size={18} /> 重播
-          </button>
-          {question.passage?.standalone && (
-            <button className={`btn${onPassage ? " on" : ""}`} onClick={playPassage}>
-              重听播报段
-            </button>
-          )}
-          <button
-            className="btn"
-            onClick={() => go(question.no + 1)}
-            disabled={question.no >= total}
-          >
-            下一题 <Icon name="next" size={20} />
-          </button>
-        </div>
 
-        {nextItem && (
-          <div className="actionbar__next">
+          <div className="actionbar__play">
+            <div className="phase-switch" role="group" aria-label="播放范围">
+              <button
+                type="button"
+                className={`phase-btn${phase === "question" ? " on" : ""}`}
+                onClick={() => choosePhase("question")}
+                aria-pressed={phase === "question"}
+                title="只播题目，到提示音就停"
+              >
+                题目
+              </button>
+              <button
+                type="button"
+                className={`phase-btn${phase === "answer" ? " on" : ""}`}
+                onClick={() => choosePhase("answer")}
+                aria-pressed={phase === "answer"}
+                disabled={!canAnswer}
+                title={
+                  canAnswer
+                    ? "连答题留白一起播，留出 8 秒给学生作答"
+                    : "这条练习没有单独的答题留白"
+                }
+              >
+                答题中
+              </button>
+            </div>
             <button
-              className="btn ghost"
-              onClick={() => onNavigate(`#/p/${nextItem.id}/q/1`)}
-              title={`下一条：${nextItem.book} · ${nextItem.unit} · ${nextItem.title}`}
+              className="btn primary btn--play"
+              onClick={() => toggle(range.from, range.to)}
+              disabled={blocked}
+              aria-label={blocked ? `不能播放：${blockedWhy}` : playLabel}
             >
-              下一条 · {nextItem.title} <Icon name="next" size={18} />
+              <Icon name={playing ? "pause" : "play"} size={20} />
+              {playLabel}
             </button>
+            <button className="btn" onClick={playQuestion}>
+              <Icon name="replay" size={18} /> 重播
+            </button>
+            {question.passage?.standalone && (
+              <button
+                className={`btn${onPassage ? " on" : ""}`}
+                onClick={playPassage}
+                aria-pressed={onPassage}
+              >
+                重听播报段
+              </button>
+            )}
           </div>
-        )}
+
+          <div className="actionbar__next">
+            {nextItem && (
+              <button
+                className="btn ghost"
+                onClick={() => onNavigate(`#/p/${nextItem.id}/q/1`)}
+                title={`下一条：${nextItem.book} · ${nextItem.unit} · ${nextItem.title}`}
+              >
+                <span className="actionbar__next-label">下一条 · {nextItem.title}</span>
+                <Icon name="next" size={18} />
+              </button>
+            )}
+          </div>
+        </div>
 
         {blocked && (
           <div className={fatal ? "actionbar__note bad" : "actionbar__note"}>
