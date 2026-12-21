@@ -1,5 +1,4 @@
 import type { Content, Summary } from "../types";
-import { hasLocal, loadLocal, localSummaries } from "./localStore";
 
 const abs = (path: string) => new URL(path, document.baseURI).href;
 
@@ -8,7 +7,7 @@ const abs = (path: string) => new URL(path, document.baseURI).href;
  * 正常情况下内容 JSON 由 service worker 缓存；第一次访问时页面还没被接管，
  * 这里就把读到的响应写进同一个桶，断网后照样能切到打开过的练习。
  *
- * 这里的名字必须和 public/sw.js 里的 DATA 一致（现在是 listening-data-v3）。
+ * 这里的名字必须和 public/sw.js 里的 DATA 一致。
  * 内容 JSON 改过之后两边一起提版本，否则断网时读到的是旧 JSON。
  */
 const CONTENT_CACHE = "listening-data-v6";
@@ -61,21 +60,10 @@ async function fetchJson<T>(url: string, label: string, init?: RequestInit): Pro
 }
 
 export async function loadIndex(): Promise<Summary[]> {
-  const local = await localSummaries();
-  let remote: Summary[] = [];
-  let failure: unknown = null;
-  try {
-    remote = await fetchJson<Summary[]>(abs("content/index.json"), "内容索引", {
-      cache: "no-cache",
-    });
-  } catch (err) {
-    failure = err;
-  }
-  // 本机素材不依赖网络：线上的索引读不到时，至少让素材库还能用
-  if (failure && local.length === 0) throw failure;
-  const merged = new Map(remote.map((item) => [item.id, item]));
-  for (const item of local) merged.set(item.id, item);
-  return [...merged.values()].sort(
+  const remote = await fetchJson<Summary[]>(abs("content/index.json"), "内容索引", {
+    cache: "no-cache",
+  });
+  return [...remote].sort(
     (a, b) =>
       a.book.localeCompare(b.book, "en") ||
       a.unit.localeCompare(b.unit, "en", { numeric: true }) ||
@@ -84,9 +72,6 @@ export async function loadIndex(): Promise<Summary[]> {
 }
 
 export async function loadContent(id: string): Promise<Content> {
-  // 本机导入的同 id 练习覆盖线上版本，重新导入只影响这台设备
-  const local = await loadLocal(id);
-  if (local) return local;
   let pending = contentCache.get(id);
   if (!pending) {
     pending = fetchJson<Content>(abs(`content/${id}.json`), "内容");
@@ -98,7 +83,6 @@ export async function loadContent(id: string): Promise<Content> {
 
 /** 把一条练习的内容 JSON 和原文截图也备到本机（备课室「预下载全部」用）。 */
 export async function warmContent(id: string): Promise<void> {
-  if (await hasLocal(id)) return; // 本机素材的图本来就在本机
   const content = await loadContent(id);
   const images = new Set<string>();
   for (const question of content.questions) {

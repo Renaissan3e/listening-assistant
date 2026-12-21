@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Progress } from "../components/Progress";
 import { Icon } from "../components/Icon";
+import { NowLine } from "../components/NowLine";
+import { Transcript } from "../components/Transcript";
 import { audioUrl, formatTime } from "../lib/api";
 import { useCachedAudio } from "../lib/useCachedAudio";
 import { useContent } from "../lib/useContent";
@@ -17,6 +19,9 @@ type Props = {
 };
 
 type Range = { from: number; to: number };
+
+/** 题目：播到提示音就停；答题中：连 8 秒答题留白一起播完。 */
+type Phase = "question" | "answer";
 
 /** Which pane, if any, is folded away. Collapsing one always opens the other. */
 type Off = "none" | "sheet" | "text";
@@ -47,17 +52,27 @@ function writeSaved(id: string, saved: Saved) {
   }
 }
 
+function sameRange(range: Range | null, other: Range | null): boolean {
+  return (
+    range != null &&
+    other != null &&
+    Math.abs(range.from - other.from) < 0.01 &&
+    Math.abs(range.to - other.to) < 0.01
+  );
+}
+
 export function ReviewPage({ id, q, onNavigate }: Props) {
   const { content, error, reload } = useContent(id);
   const audio = useCachedAudio(content ? audioUrl(content.audio) : null);
   const player = usePlayer(audio.url);
-  const { time, playing, error: playError, fatal, toggle, play, pause, seek } = player;
+  const { time, playing, error: playError, fatal, toggle, play, pause, seek, setStop } = player;
   // Phones stack the two panes, where showing both leaves each one ~100px tall.
   // Start with the transcript folded there; the strip keeps an "展开" key.
   const [off, setOff] = useState<Off>(() =>
     window.matchMedia("(max-width: 640px)").matches ? "text" : "none",
   );
   const [zoom, setZoom] = useState(1);
+  const [phase, setPhase] = useState<Phase>("question");
   const nextItem = useNextItem(id);
 
   const question = content?.questions.find((item) => item.no === q) ?? content?.questions[0];
@@ -75,31 +90,44 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     () => (question && stopAt != null ? { from: question.from, to: stopAt } : null),
     [question, stopAt],
   );
+  const answerRange = useMemo<Range | null>(
+    () => (question ? { from: question.from, to: question.to } : null),
+    [question],
+  );
+  const canAnswer =
+    question != null && stopAt != null && question.to > stopAt + 0.2;
+  const phaseRange = phase === "answer" && canAnswer ? answerRange : questionRange;
+
   const [range, setRange] = useState<Range | null>(questionRange);
 
-  useEffect(() => {
-    if (questionRange) setRange(questionRange);
-  }, [questionRange]);
+  const playLine = useCallback(
+    (from: number, to: number) => {
+      const cap = range ? range.to : to;
+      play(from, Math.min(to, cap));
+    },
+    [play, range],
+  );
 
   const playQuestion = useCallback(() => {
-    if (!questionRange) return;
-    setRange(questionRange);
-    play(questionRange.from, questionRange.to);
-  }, [play, questionRange]);
+    if (!phaseRange) return;
+    setRange(phaseRange);
+    play(phaseRange.from, phaseRange.to);
+  }, [play, phaseRange]);
 
   const playPassage = useCallback(() => {
     if (!question?.passage) return;
     const next = { from: question.passage.from, to: question.passage.to };
+    setPhase("question");
     setRange(next);
     play(next.from, next.to);
   }, [play, question]);
 
   const locate = useCallback(() => {
-    if (!questionRange) return;
-    setRange(questionRange);
+    if (!phaseRange) return;
+    setRange(phaseRange);
     pause();
-    seek(questionRange.from);
-  }, [questionRange, pause, seek]);
+    seek(phaseRange.from);
+  }, [phaseRange, pause, seek]);
 
   const go = useCallback(
     (no: number) => {
@@ -166,8 +194,10 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   }, [flush]);
 
   // Locating a question only moves the playhead; the teacher presses play.
+  // Changing 题目/答题中 does NOT run this: it only retargets the stop point.
   useEffect(() => {
     if (!questionRange) return;
+    setPhase("question");
     setRange(questionRange);
     if (!entered.current) {
       entered.current = true;
@@ -287,8 +317,14 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
   const onPassage =
     !!question.passage &&
     question.passage.standalone &&
-    Math.abs(range.from - question.passage.from) < 0.01 &&
-    Math.abs(range.to - question.passage.to) < 0.01;
+    sameRange(range, { from: question.passage.from, to: question.passage.to });
+  const onAnswerRange = sameRange(range, answerRange);
+
+  const answerLeft =
+    phase === "answer" && onAnswerRange && time >= question.beep && time < question.to
+      ? Math.max(0, question.to - time)
+      : null;
+  const answerIn = answerLeft != null ? Math.max(1, Math.floor(answerLeft)) : null;
 
   const stem = question.stem?.trim() ?? "";
   const fallbackStem = stem
@@ -309,8 +345,40 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
     : playing
       ? "暂停"
       : atEnd
-        ? "再播一遍"
-        : "播放";
+        ? phase === "answer" && onAnswerRange
+          ? "再答一遍"
+          : "再播一遍"
+        : phase === "answer" && onAnswerRange
+          ? "开始答题"
+          : "播放题目";
+
+  const choosePhase = (next: Phase) => {
+    if (next === phase) return;
+    if (next === "answer" && !canAnswer) return;
+    const nextRange = next === "answer" ? answerRange : questionRange;
+    if (!nextRange) return;
+    setPhase(next);
+    setRange(nextRange);
+    if (onPassage) {
+      pause();
+      seek(nextRange.from);
+      return;
+    }
+    if (playing) {
+      if (time >= nextRange.to - 0.02) {
+        pause();
+        seek(nextRange.to);
+      } else {
+        // Retarget the stop point in place: 题目→答题中 keeps playing past the
+        // beep into the pause; 答题中→题目 stops right at the beep.
+        setStop(nextRange.to);
+      }
+      return;
+    }
+    if (time > nextRange.to || time < nextRange.from) {
+      seek(time > nextRange.to ? nextRange.to : nextRange.from);
+    }
+  };
 
   const whole = isWholePassage(content.questions);
   // 用「·」而不是括号：收起的窄栏里竖排标题会把全角括号转成横的，很难看
@@ -434,6 +502,16 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
             </button>
           </header>
 
+          {off !== "text" && shot && (
+            <NowLine
+              lines={question.lines}
+              time={time}
+              onSeek={seek}
+              onPlayLine={playLine}
+              answerIn={answerIn}
+            />
+          )}
+
           {shot ? (
             <div className="pane-body" ref={bodyRef}>
               <svg
@@ -453,8 +531,17 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
               </svg>
             </div>
           ) : (
-            <div className="pane-body">
-              <p className="hint">这条练习没有原文区域。</p>
+            <div className="pane-body text-body" ref={bodyRef}>
+              {question.lines.length > 0 ? (
+                <Transcript
+                  lines={question.lines}
+                  time={time}
+                  onSeek={seek}
+                  onPlayLine={playLine}
+                />
+              ) : (
+                <p className="hint">这条练习没有原文区域。</p>
+              )}
             </div>
           )}
         </section>
@@ -465,16 +552,54 @@ export function ReviewPage({ id, q, onNavigate }: Props) {
           <Progress
             value={position}
             max={length}
+            ticks={
+              phase === "answer" && onAnswerRange && question.beep > range.from && question.beep < range.to
+                ? [question.beep - range.from]
+                : []
+            }
+            tickLabels={["答题"]}
             onSeek={(t) => seek(range.from + t)}
-            label="本段进度"
+            label={phase === "answer" && onAnswerRange ? "题目加答题留白进度" : "本段进度"}
           />
           <div className="time-row">
             <span>{formatTime(position)}</span>
+            {answerIn != null && (
+              <span className="answer-now">答题中 · 还剩 {answerIn} 秒</span>
+            )}
             <span>{formatTime(length)}</span>
           </div>
         </div>
 
         <div className="actionbar__actions">
+          <div
+            className="phase-switch"
+            role="group"
+            aria-label="播放范围"
+          >
+            <button
+              type="button"
+              className={`phase-btn${phase === "question" ? " on" : ""}`}
+              onClick={() => choosePhase("question")}
+              aria-pressed={phase === "question"}
+              title="只播题目，到提示音就停"
+            >
+              题目
+            </button>
+            <button
+              type="button"
+              className={`phase-btn${phase === "answer" ? " on" : ""}`}
+              onClick={() => choosePhase("answer")}
+              aria-pressed={phase === "answer"}
+              disabled={!canAnswer}
+              title={
+                canAnswer
+                  ? "连答题留白一起播，留出 8 秒给学生作答"
+                  : "这条练习没有单独的答题留白"
+              }
+            >
+              答题中
+            </button>
+          </div>
           <button
             className="btn"
             onClick={() => go(question.no - 1)}

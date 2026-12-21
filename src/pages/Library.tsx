@@ -32,7 +32,7 @@ export function LibraryPage({ items, error, today, onNavigate, onAddToToday, onR
         <div>
           <h1>素材库</h1>
           <p>
-            按教材和章节分层。挑好练习去「备课室」排今天的顺序。
+            点「讲评」直接逐题精讲；也可以先加入备课室，排好今天要讲的顺序。
             {items && items.length > 0 ? ` 共 ${items.length} 条。` : ""}
           </p>
         </div>
@@ -67,10 +67,7 @@ export function LibraryPage({ items, error, today, onNavigate, onAddToToday, onR
       {items && items.length === 0 && (
         <div className="card empty">
           <b>素材库里还没有练习</b>
-          <p>导入一条练习需要它的 mp3 和一张原文截图。</p>
-          <button className="btn primary" onClick={() => onNavigate("#/prep")}>
-            去素材导入
-          </button>
+          <p>素材在项目里用命令行管线导入，生成到 public/content 后再部署。</p>
         </div>
       )}
 
@@ -88,12 +85,6 @@ export function LibraryPage({ items, error, today, onNavigate, onAddToToday, onR
                       <h3>{item.title}</h3>
                       <div className="card-meta">
                         {item.questionCount} 题 · {formatTime(item.duration)}
-                        {item.local && <span className="pill on">本机</span>}
-                        {item.localNote && (
-                          <span className="pill warn" title={item.localNote}>
-                            待核对
-                          </span>
-                        )}
                       </div>
                       <div className="pc-row">
                         <button
@@ -105,10 +96,10 @@ export function LibraryPage({ items, error, today, onNavigate, onAddToToday, onR
                           {inPlanned ? "已在备课室" : "加入备课室"}
                         </button>
                         <span className="spacer" />
-                        <button className="btn primary" onClick={() => onNavigate(`#/p/${item.id}`)}>
-                          播放
-                        </button>
-                        <button className="btn" onClick={() => onNavigate(`#/p/${item.id}/q/1`)}>
+                        <button
+                          className="btn primary"
+                          onClick={() => onNavigate(`#/p/${item.id}/q/1`)}
+                        >
                           讲评
                         </button>
                       </div>

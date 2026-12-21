@@ -12,6 +12,8 @@ export type Player = {
   pause: () => void;
   toggle: (from: number, to?: number) => void;
   seek: (t: number) => void;
+  /** Change where playback stops without moving the playhead. */
+  setStop: (to?: number) => void;
 };
 
 /**
@@ -201,8 +203,23 @@ export function usePlayer(src: string | null): Player {
     [pause, play],
   );
 
+  const setStop = useCallback(
+    (to?: number) => {
+      const audio = audioRef.current;
+      stopRef.current = to ?? null;
+      if (!audio) return;
+      if (to != null && audio.currentTime >= to - 0.02) {
+        applyStop();
+        return;
+      }
+      if (!audio.paused && to != null) armStopTimer();
+      else clearStopTimer();
+    },
+    [applyStop, armStopTimer, clearStopTimer],
+  );
+
   useEffect(() => cancelLoop, [cancelLoop]);
   useEffect(() => clearStopTimer, [clearStopTimer]);
 
-  return { time, duration, playing, error, fatal, play, pause, toggle, seek };
+  return { time, duration, playing, error, fatal, play, pause, toggle, seek, setStop };
 }

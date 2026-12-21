@@ -78,10 +78,7 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
 
   const refreshCached = useCallback(async (list: Summary[]) => {
     const entries = await Promise.all(
-      list.map(
-        async (item) =>
-          [item.id, item.local ? true : await isCached(audioUrl(item.audio))] as const,
-      ),
+      list.map(async (item) => [item.id, await isCached(audioUrl(item.audio))] as const),
     );
     setCached(Object.fromEntries(entries));
   }, []);
@@ -144,14 +141,12 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
       fractions.set(item.id, 0);
       report(item.title);
       try {
-        if (!item.local) {
-          const result = await warmAudio(audioUrl(item.audio), (p) => {
-            fractions.set(item.id, p);
-            report(item.title);
-          });
-          if (!result.stored) {
-            failures.push(`${item.title}：音频没能存到本机（${result.storeError ?? "未知原因"}）`);
-          }
+        const result = await warmAudio(audioUrl(item.audio), (p) => {
+          fractions.set(item.id, p);
+          report(item.title);
+        });
+        if (!result.stored) {
+          failures.push(`${item.title}：音频没能存到本机（${result.storeError ?? "未知原因"}）`);
         }
       } catch (err) {
         failures.push(`${item.title}：${message(err)}`);
@@ -190,7 +185,7 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
   const cachedCount = picked.filter((item) => cached[item.id]).length;
   const seconds = picked.reduce((sum, item) => sum + item.duration, 0);
   // 音频统一转成 64 kbps 单声道，1 秒约 8 kB，用时长就能估出还要下多少
-  const missing = picked.filter((item) => !cached[item.id] && !item.local);
+  const missing = picked.filter((item) => !cached[item.id]);
   const missingMb = Math.round(missing.reduce((sum, item) => sum + (item.duration * 8) / 1024, 0));
 
   return (
@@ -202,13 +197,16 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
             {picked.length
               ? `共 ${picked.length} 条 · 合计 ${totalTime(seconds)} · 已缓存 ${cachedCount}/${picked.length}` +
                 (missing.length ? ` · 待下载约 ${missingMb} MB` : "")
-              : "把今天要讲的练习排好队，一键开始。"}
+              : "把今天要讲的练习排好队，一键开始讲评。"}
           </p>
         </div>
         {picked.length > 0 && (
           <div className="head-actions">
-            <button className="btn primary" onClick={() => onNavigate(`#/p/${picked[0].id}`)}>
-              开始上课 · {picked[0].title}
+            <button
+              className="btn primary"
+              onClick={() => onNavigate(`#/p/${picked[0].id}/q/1`)}
+            >
+              开始讲评 · {picked[0].title}
             </button>
             <button className="btn" onClick={downloadAll} disabled={download?.running}>
               {download?.running
@@ -315,10 +313,10 @@ export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props
                 >
                   ↓
                 </button>
-                <button className="btn primary" onClick={() => onNavigate(`#/p/${item.id}`)}>
-                  练习
-                </button>
-                <button className="btn" onClick={() => onNavigate(`#/p/${item.id}/q/1`)}>
+                <button
+                  className="btn primary"
+                  onClick={() => onNavigate(`#/p/${item.id}/q/1`)}
+                >
                   讲评
                 </button>
                 {confirmRemove === item.id ? (
