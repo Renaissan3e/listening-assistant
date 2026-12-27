@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Summary } from "../types";
 import { audioUrl, formatTime, warmContent } from "../lib/api";
 import { isCached, warmAudio } from "../lib/audioCache";
+import { orderTodayIds, readTodayOrder, writeTodayOrder } from "../lib/today";
 import { Icon } from "../components/Icon";
 
 type Props = {
@@ -17,18 +18,6 @@ type Props = {
  * 这里管"谁先讲"。两者合并时以清单为准——清单里没有的丢掉，新加的排到末尾，
  * 所以从素材库增删不会把排好的顺序冲掉。
  */
-const ORDER_KEY = "listening.today.order.v1";
-
-function readOrder(): string[] {
-  try {
-    const raw = localStorage.getItem(ORDER_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
 type Download = {
   running: boolean;
   index: number;
@@ -47,25 +36,16 @@ function totalTime(seconds: number): string {
 }
 
 export function TodayPage({ items, today, onNavigate, onRemove, onClear }: Props) {
-  const [order, setOrder] = useState<string[]>(readOrder);
+  const [order, setOrder] = useState<string[]>(readTodayOrder);
   const [cached, setCached] = useState<Record<string, boolean>>({});
   const [download, setDownload] = useState<Download | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
 
-  const orderedIds = useMemo(() => {
-    const inList = new Set(today);
-    const kept = order.filter((id) => inList.has(id));
-    const added = today.filter((id) => !kept.includes(id));
-    return [...kept, ...added];
-  }, [order, today]);
+  const orderedIds = useMemo(() => orderTodayIds(today, order), [order, today]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(ORDER_KEY, JSON.stringify(orderedIds));
-    } catch {
-      /* 存不下就只在这一次有效 */
-    }
+    writeTodayOrder(orderedIds);
   }, [orderedIds]);
 
   const picked = useMemo(

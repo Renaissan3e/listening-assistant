@@ -1961,8 +1961,9 @@ html:has(.frame--page)::-webkit-scrollbar {
   line-height: var(--lh-body);
 }
 
-/* 贴底操作条：≤1200px 中间播放组独占一行，上一题/下一题与下一条并排 */
-@media (max-width: 1200px) {
+/* 贴底操作条：≤1100px 中间播放组独占一行，上一题/下一题与下一条并排。
+   1101px 以上保持一行三组，省出舞台高度。 */
+@media (max-width: 1100px) {
   .actionbar__controls {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -1971,10 +1972,21 @@ html:has(.frame--page)::-webkit-scrollbar {
     grid-column: 1 / -1;
     order: -1;
   }
+
+  /* 窄屏上练习页的内容比一屏高：让中间那块自己滚，别裁掉题号键 */
+  .frame--app > .frame__body {
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+
+  .practice-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-/* 窄窗口：页头换行，题号键仍横向滑；不溢出 */
-@media (max-width: 1100px) {
+/* 真正窄的窗口（平板竖屏 / 手机）才把页头拆成两行；
+   教室大屏缩放后常见的 900–1100px 宽度仍保持单行，题号键横向滑。 */
+@media (max-width: 760px) {
   .frame--app > .frame__head {
     flex-wrap: wrap;
     height: auto;
@@ -1988,16 +2000,6 @@ html:has(.frame--page)::-webkit-scrollbar {
   .head-grid {
     flex: 1 1 0;
     justify-content: flex-start;
-  }
-
-  /* 窄屏上练习页的内容比一屏高：让中间那块自己滚，别裁掉题号键 */
-  .frame--app > .frame__body {
-    justify-content: flex-start;
-    overflow-y: auto;
-  }
-
-  .practice-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2330,9 +2332,10 @@ button.word:not(.now):hover {
   }
 }
 
-/* 手机 / 极矮窗口：固定一屏会把这时的舞台挤到看不见 NowLine。
-   改成整页可滚并给舞台保底高度；教室大屏（宽 >640 且高 >620）仍保持整页不滚。 */
-@media (max-width: 640px), (max-height: 620px) {
+/* 手机：固定一屏会把舞台挤到看不见 NowLine，改成整页可滚并给舞台保底高度。
+   教室大屏即使被系统缩放压到很矮（例如 1366×768 @125% → 1093×614），
+   仍然保持整页不滚：页头 + 舞台 + 操作条都在一屏内，操作条永远可见。 */
+@media (max-width: 640px) {
   .frame--app {
     height: auto;
     min-height: calc(100dvh - var(--topbar-h));
@@ -2341,5 +2344,78 @@ button.word:not(.now):hover {
 
   .stage {
     min-height: max(320px, 50dvh);
+  }
+}
+
+/* 被缩放压得很矮的宽窗口（一体机 / 投影）：再收一档尺寸，把高度留给舞台。
+   触控按钮仍保持 44px 最小命中区。 */
+@media (max-height: 560px) and (min-width: 641px) {
+  .frame--app {
+    padding-block: var(--sp-2) var(--sp-1);
+    gap: var(--sp-1);
+  }
+
+  .qkey {
+    height: 42px;
+    min-width: 42px;
+    font-size: var(--fs-lg);
+  }
+
+  .actionbar {
+    padding: var(--sp-1) var(--sp-2) var(--sp-2);
+  }
+
+  .actionbar .progress-hit {
+    padding: var(--sp-1) 0;
+  }
+
+  .actionbar .time-row {
+    margin-top: 0;
+    line-height: 1.3;
+  }
+
+  .actionbar__controls {
+    gap: var(--sp-1) var(--sp-3);
+  }
+
+  .actionbar__controls .btn {
+    min-height: 44px;
+    padding: 0 var(--sp-3);
+    font-size: var(--fs-sm);
+  }
+
+  .actionbar__play .btn--play {
+    min-width: 120px;
+    font-size: var(--fs-sm);
+  }
+
+  .phase-switch {
+    height: 44px;
+  }
+
+  .phase-btn {
+    min-width: 66px;
+    padding: 0 var(--sp-3);
+    font-size: var(--fs-sm);
+  }
+
+  .stage-head {
+    padding: var(--sp-1) var(--sp-3);
+  }
+
+  .now-line {
+    margin: var(--sp-2) var(--sp-3) 0;
+    padding: 6px 10px 8px;
+  }
+
+  .now-head {
+    margin-bottom: 2px;
+  }
+}
+
+@media (max-height: 560px) and (min-width: 761px) {
+  .frame--app > .frame__head {
+    height: 48px;
+    min-height: 48px;
   }
 }
